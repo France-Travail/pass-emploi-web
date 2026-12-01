@@ -36,7 +36,10 @@ export async function getAction(
     )
     return jsonToAction(actionJson)
   } catch (e) {
-    if (e instanceof ApiError) return undefined
+    // Identifiant invalide, action d'un autre conseiller ou inexistante : page introuvable.
+    // Le reste (429, erreur serveur) remonte à la page d'erreur.
+    if (e instanceof ApiError && [400, 403, 404].includes(e.statusCode))
+      return undefined
     throw e
   }
 }

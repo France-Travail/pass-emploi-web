@@ -13,13 +13,18 @@ jest.mock('utils/monitoring/ecsHelpers', () => ({
 jest.mock('utils/monitoring/elastic', () => ({ captureError: jest.fn() }))
 jest.mock('utils/navigation')
 
+import { getSession } from 'next-auth/react'
+
+import { RefreshTemporairementImpossible } from 'utils/auth/erreursRefresh'
 import {
   ApiError,
   fetchJson,
   fetchNoContent,
+  TropDeRequetesError,
   UnexpectedError,
 } from 'utils/httpClient'
 import { navigateTo } from 'utils/navigation'
+import { ecouterTropDeRequetes } from 'utils/tropDeRequetes'
 
 describe('HttpClient', () => {
   describe('fetchJson', () => {
@@ -160,6 +165,67 @@ describe('HttpClient', () => {
       })
     })
 
+    describe("quand le corps de l'erreur n'est pas du JSON", () => {
+      it('lève une ApiError avec le statut HTTP comme message', async () => {
+        // Given
+        ;(fetch as jest.Mock).mockResolvedValue({
+          ok: false,
+          status: 502,
+          statusText: 'Bad Gateway',
+          json: jest.fn().mockRejectedValue(new SyntaxError('Unexpected <')),
+        })
+
+        // When
+        const error = await fetchJson('/api/path/whatever').catch((e) => e)
+
+        // Then
+        expect(error).toEqual(new ApiError(502, 'Bad Gateway'))
+      })
+    })
+
+    describe('quand le rate limit refuse la requête (429)', () => {
+      beforeEach(() => {
+        ;(fetch as jest.Mock).mockResolvedValue({
+          ok: false,
+          status: 429,
+          statusText: 'Too Many Requests',
+          headers: new Headers({ 'Retry-After': '30' }),
+          json: jest.fn(async () => ({
+            statusCode: 429,
+            message: 'Trop de requêtes, réessayez dans quelques instants.',
+          })),
+        })
+      })
+
+      it('lève une TropDeRequetesError avec le délai en français', async () => {
+        // When
+        const error = await fetchJson('/api/path/whatever').catch((e) => e)
+
+        // Then
+        expect(error).toBeInstanceOf(TropDeRequetesError)
+        expect(error).toBeInstanceOf(ApiError)
+        expect(error.statusCode).toEqual(429)
+        expect(error.delaiSecondes).toEqual(30)
+        expect(error.message).toEqual(
+          'Trop de requêtes, réessayez dans 30 secondes.'
+        )
+        expect(error.digest).toEqual('TROP_DE_REQUETES;30')
+      })
+
+      it("signale le refus à l'alerte globale", async () => {
+        // Given
+        const callback = jest.fn()
+        const arreter = ecouterTropDeRequetes(callback)
+
+        // When
+        await fetchNoContent('/api/path/whatever').catch(() => {})
+        arreter()
+
+        // Then
+        expect(callback).toHaveBeenCalledWith(30)
+      })
+    })
+
     describe('when authorization is expired', () => {
       beforeEach(() => {
         ;(fetch as jest.Mock).mockResolvedValue({
@@ -180,6 +246,20 @@ describe('HttpClient', () => {
 
         // Then
         expect(navigateTo).toHaveBeenCalledWith('/api/auth/federated-logout')
+      })
+
+      it('ne déconnecte pas quand le refresh du token est temporairement impossible', async () => {
+        // Given
+        ;(getSession as jest.Mock).mockResolvedValueOnce({
+          error: RefreshTemporairementImpossible,
+        })
+
+        // When
+        const error = await fetchJson('/api/path/whatever').catch((e) => e)
+
+        // Then
+        expect(navigateTo).not.toHaveBeenCalled()
+        expect(error).toEqual(new ApiError(401, 'expiré'))
       })
 
       it('ne déconnecte pas quand logoutOn401 vaut false et lève une ApiError', async () => {

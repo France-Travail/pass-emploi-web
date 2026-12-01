@@ -25,7 +25,7 @@ import {
   qualifierActions,
   recupereCompteursBeneficiairesPortefeuilleMilo,
 } from 'services/actions.service'
-import { ApiError } from 'utils/httpClient'
+import { ApiError, TropDeRequetesError } from 'utils/httpClient'
 
 jest.mock('clients/api.client')
 
@@ -183,6 +183,31 @@ describe('ActionsApiService', () => {
 
       // THEN
       expect(actual).toEqual(undefined)
+    })
+
+    it("ne renvoie pas l'action d'un autre conseiller", async () => {
+      // GIVEN
+      ;(apiGet as jest.Mock).mockRejectedValue(
+        new ApiError(403, 'Droits insuffisants')
+      )
+
+      // WHEN
+      const actual = await getAction('action-id', 'accessToken')
+
+      // THEN
+      expect(actual).toEqual(undefined)
+    })
+
+    it('laisse remonter un refus du rate limit au lieu de renvoyer une action introuvable', async () => {
+      // GIVEN
+      const erreur = new TropDeRequetesError(30)
+      ;(apiGet as jest.Mock).mockRejectedValue(erreur)
+
+      // WHEN
+      const promesse = getAction('action-id', 'accessToken')
+
+      // THEN
+      await expect(promesse).rejects.toBe(erreur)
     })
   })
 
