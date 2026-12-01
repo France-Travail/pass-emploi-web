@@ -195,7 +195,7 @@ describe('ActionsApiService', () => {
       const actual = await getAction('action-id', 'accessToken')
 
       // THEN
-      expect(actual).toEqual(undefined)
+      expect(actual).toBeUndefined()
     })
 
     it('laisse remonter un refus du rate limit au lieu de renvoyer une action introuvable', async () => {
