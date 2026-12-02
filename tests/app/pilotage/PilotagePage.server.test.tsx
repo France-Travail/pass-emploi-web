@@ -19,6 +19,7 @@ import { getConseillerServerSide } from 'services/conseiller.service'
 import { getRdvsEtAnimationsCollectivesACloreServerSide } from 'services/evenements.service'
 import { getSessionsACloreServerSide } from 'services/sessions.service'
 import getMandatorySessionServerSide from 'utils/auth/getMandatorySessionServerSide'
+import { TropDeRequetesError } from 'utils/httpClient'
 
 jest.mock('utils/auth/getMandatorySessionServerSide', () => jest.fn())
 jest.mock('app/(connected)/(with-sidebar)/(with-chat)/pilotage/PilotagePage')
@@ -139,6 +140,36 @@ describe('PilotagePage server side', () => {
         },
         undefined
       )
+    })
+
+    it('ne pète pas si la récupération des actions à qualifier échoue', async () => {
+      // Given
+      ;(getActionsAQualifierServerSide as jest.Mock).mockRejectedValueOnce(
+        new Error('timeout')
+      )
+
+      // When
+      render(await Pilotage({}))
+
+      // Then
+      expect(PilotagePage).toHaveBeenCalledWith(
+        expect.objectContaining({ actions: undefined, onglet: 'ACTIONS' }),
+        undefined
+      )
+    })
+
+    it('laisse remonter un refus du rate limit, pour afficher sa page d’erreur', async () => {
+      // Given
+      const refus = new TropDeRequetesError(30)
+      ;(getActionsAQualifierServerSide as jest.Mock).mockRejectedValueOnce(
+        refus
+      )
+
+      // When
+      const promise = Pilotage({})
+
+      // Then
+      await expect(promise).rejects.toBe(refus)
     })
 
     it('ne pète pas si la récupération des sessions échoue', async () => {

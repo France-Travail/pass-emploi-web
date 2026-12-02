@@ -2,6 +2,7 @@ import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
 
 import {
+  LIBELLE_ERREUR_CHARGEMENT_ACTIONS,
   LIBELLE_ERREUR_QUALIFICATION,
   libelleActionsEnErreur,
 } from 'components/action/libellesQualification'
@@ -51,9 +52,7 @@ export default function OngletActionsPilotage({
     'REALISATION_CHRONOLOGIQUE'
   )
   const [filtres, setFiltres] = useState<string[]>([])
-  const [erreurQualification, setErreurQualification] = useState<
-    string | undefined
-  >()
+  const [erreur, setErreur] = useState<string | undefined>()
   const [idsActionsEnErreur, setIdsActionsEnErreur] = useState<string[]>([])
 
   const aucuneActionAQualifier =
@@ -81,29 +80,45 @@ export default function OngletActionsPilotage({
     setMetadonnees(update.metadonnees)
   }
 
-  function effacerErreursQualification() {
-    setErreurQualification(undefined)
+  async function chargerActions(options: {
+    page: number
+    tri: TriActionsAQualifier
+    filtres: string[]
+  }) {
+    try {
+      await rafraichirActions(options)
+    } catch (error) {
+      setErreur(
+        error instanceof ApiError && error.statusCode < 500
+          ? error.message
+          : LIBELLE_ERREUR_CHARGEMENT_ACTIONS
+      )
+    }
+  }
+
+  function effacerErreurs() {
+    setErreur(undefined)
     setIdsActionsEnErreur([])
   }
 
   async function trierActions(nouveauTri: TriActionsAQualifier) {
     setIdsActionsEnErreur([])
     setTri(nouveauTri)
-    await rafraichirActions({ page, tri: nouveauTri, filtres })
+    await chargerActions({ page, tri: nouveauTri, filtres })
   }
 
   async function filtrerActions(categoriesSelectionnees: string[]) {
     setIdsActionsEnErreur([])
     setPage(1)
     setFiltres(categoriesSelectionnees)
-    await rafraichirActions({ page: 1, tri, filtres: categoriesSelectionnees })
+    await chargerActions({ page: 1, tri, filtres: categoriesSelectionnees })
   }
 
   async function changerPage(nouvellePage: number) {
     if (nouvellePage < 1 || nouvellePage > metadonnees.nombrePages) return
     setIdsActionsEnErreur([])
     setPage(nouvellePage)
-    await rafraichirActions({ page: nouvellePage, tri, filtres })
+    await chargerActions({ page: nouvellePage, tri, filtres })
   }
 
   async function qualifierActions(
@@ -122,7 +137,7 @@ export default function OngletActionsPilotage({
         codeQualification: CODE_QUALIFICATION_NON_SNP,
       }))
     }
-    effacerErreursQualification()
+    effacerErreurs()
     try {
       const { idsActionsEnErreur } = await _qualifierActions(
         actionsPayload,
@@ -131,7 +146,7 @@ export default function OngletActionsPilotage({
 
       if (idsActionsEnErreur.length) {
         setIdsActionsEnErreur(idsActionsEnErreur)
-        setErreurQualification(
+        setErreur(
           libelleActionsEnErreur(
             idsActionsEnErreur.length,
             actionsSelectionnees.length
@@ -144,8 +159,8 @@ export default function OngletActionsPilotage({
             : AlerteParam.multiQualificationNonSNP
         )
     } catch (error) {
-      setErreurQualification(
-        error instanceof ApiError && error.statusCode !== 500
+      setErreur(
+        error instanceof ApiError && error.statusCode < 500
           ? error.message
           : LIBELLE_ERREUR_QUALIFICATION
       )
@@ -156,18 +171,15 @@ export default function OngletActionsPilotage({
       await rafraichirActions({ page, tri, filtres })
       router.refresh()
     } catch {
-      setErreurQualification((erreur) => erreur ?? LIBELLE_ERREUR_QUALIFICATION)
+      setErreur(
+        (erreurCourante) => erreurCourante ?? LIBELLE_ERREUR_CHARGEMENT_ACTIONS
+      )
     }
   }
 
   return (
     <>
-      {erreurQualification && (
-        <FailureAlert
-          label={erreurQualification}
-          onAcknowledge={effacerErreursQualification}
-        />
-      )}
+      {erreur && <FailureAlert label={erreur} onAcknowledge={effacerErreurs} />}
 
       {aucuneActionAQualifier && (
         <EmptyState

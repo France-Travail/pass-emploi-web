@@ -89,7 +89,7 @@ export default function OngletActions({
       idsEnErreur = resultat.idsActionsEnErreur
     } catch (error) {
       setErreurQualification(
-        error instanceof ApiError && error.statusCode !== 500
+        error instanceof ApiError && error.statusCode < 500
           ? error.message
           : LIBELLE_ERREUR_QUALIFICATION
       )

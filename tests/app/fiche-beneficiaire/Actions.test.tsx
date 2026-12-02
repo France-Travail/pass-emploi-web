@@ -262,6 +262,23 @@ describe('Actions dans la fiche jeune', () => {
           expect(getActionsBeneficiaire).toHaveBeenCalledTimes(1)
         })
 
+        it('affiche le message générique quand le routeur renvoie une erreur 5xx', async () => {
+          // Given
+          ;(qualifierActions as jest.Mock).mockRejectedValue(
+            new ApiError(502, 'Bad Gateway')
+          )
+
+          // When
+          await qualifierEnSNP()
+
+          // Then
+          expect(
+            screen.getByText(
+              'Suite à un problème inconnu la qualification a échoué. Vous pouvez réessayer.'
+            )
+          ).toBeInTheDocument()
+        })
+
         describe('quand une action est signalée en erreur', () => {
           const nomIconeErreur =
             'La qualification de cette action a échoué. Vous pouvez réessayer.'

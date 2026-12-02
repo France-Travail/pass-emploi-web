@@ -374,6 +374,35 @@ describe('HttpClient', () => {
         )
       })
 
+      it('émet external_api_call level:error avec l’url sur une erreur non JSON', async () => {
+        ;(fetch as jest.Mock).mockResolvedValue({
+          ok: false,
+          status: 502,
+          statusText: 'Bad Gateway',
+          json: jest.fn().mockRejectedValue(new SyntaxError('Unexpected <')),
+        })
+
+        try {
+          await fetchJson('https://api.pass-emploi.beta.gouv.fr/jeunes')
+        } catch {
+          // expected throw
+        }
+
+        expect(rootLogger.error).toHaveBeenCalledWith(
+          expect.objectContaining({
+            event: expect.objectContaining({
+              action: 'external_api_call',
+              outcome: 'failure',
+            }),
+            http: expect.objectContaining({
+              response: { status_code: 502 },
+            }),
+            url: expect.objectContaining({ path: '/jeunes' }),
+          }),
+          'external_api_call'
+        )
+      })
+
       it('émet external_api_call level:error sur exception réseau', async () => {
         ;(fetch as jest.Mock).mockRejectedValue(new Error('réseau coupé'))
 

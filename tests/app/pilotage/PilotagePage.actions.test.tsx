@@ -324,6 +324,38 @@ describe('PilotagePage client side - Actions', () => {
       })
     })
 
+    it('affiche une erreur quand le chargement d’une page échoue', async () => {
+      // Given
+      ;(getActionsAQualifierClientSide as jest.Mock).mockRejectedValueOnce(
+        new ApiError(502, 'Bad Gateway')
+      )
+
+      // When
+      await userEvent.click(screen.getByLabelText('Page 2'))
+
+      // Then
+      expect(
+        screen.getByText(
+          'Le chargement des actions a échoué. Vous pouvez réessayer.'
+        )
+      ).toBeInTheDocument()
+    })
+
+    it('affiche le message de l’api quand il est spécifique', async () => {
+      // Given
+      ;(getActionsAQualifierClientSide as jest.Mock).mockRejectedValueOnce(
+        new ApiError(400, 'La page demandée n’existe pas')
+      )
+
+      // When
+      await userEvent.click(screen.getByLabelText('Page 2'))
+
+      // Then
+      expect(
+        screen.getByText('La page demandée n’existe pas')
+      ).toBeInTheDocument()
+    })
+
     it('met à jour les actions avec la page demandée ', async () => {
       // When
       await userEvent.click(
@@ -653,6 +685,80 @@ describe('PilotagePage client side - Actions', () => {
         })
       })
 
+      describe('quand l’api ne répond pas à temps', () => {
+        it('affiche le message générique', async () => {
+          // Given
+          ;(qualifierActions as jest.Mock).mockRejectedValue(
+            new ApiError(502, 'Bad Gateway')
+          )
+          await userEvent.click(
+            screen.getByRole('checkbox', {
+              name: `Sélection ${actions[0].titre} ${actions[0].categorie?.libelle ?? ''}`,
+            })
+          )
+
+          // When
+          await userEvent.click(
+            screen.getByRole('button', {
+              name: 'Qualifier les actions en SNP',
+            })
+          )
+          await userEvent.click(
+            screen.getByRole('button', {
+              name: 'Qualifier et envoyer à i-milo',
+            })
+          )
+
+          // Then
+          expect(
+            screen.getByText(
+              'Suite à un problème inconnu la qualification a échoué. Vous pouvez réessayer.'
+            )
+          ).toBeInTheDocument()
+        })
+      })
+
+      describe('quand la qualification réussit mais que le rechargement des actions échoue', () => {
+        it('affiche l’échec du chargement, pas celui de la qualification', async () => {
+          // Given
+          ;(qualifierActions as jest.Mock).mockResolvedValue({
+            idsActionsEnErreur: [],
+          })
+          ;(getActionsAQualifierClientSide as jest.Mock).mockRejectedValue(
+            new ApiError(500, 'internal server error')
+          )
+          await userEvent.click(
+            screen.getByRole('checkbox', {
+              name: `Sélection ${actions[0].titre} ${actions[0].categorie?.libelle ?? ''}`,
+            })
+          )
+
+          // When
+          await userEvent.click(
+            screen.getByRole('button', {
+              name: 'Qualifier les actions en SNP',
+            })
+          )
+          await userEvent.click(
+            screen.getByRole('button', {
+              name: 'Qualifier et envoyer à i-milo',
+            })
+          )
+
+          // Then
+          expect(
+            screen.getByText(
+              'Le chargement des actions a échoué. Vous pouvez réessayer.'
+            )
+          ).toBeInTheDocument()
+          expect(
+            screen.queryByText(
+              'Suite à un problème inconnu la qualification a échoué. Vous pouvez réessayer.'
+            )
+          ).not.toBeInTheDocument()
+        })
+      })
+
       describe('quand une partie des actions n’est pas qualifiée', () => {
         beforeEach(async () => {
           ;(qualifierActions as jest.Mock).mockResolvedValue({
@@ -863,6 +969,70 @@ describe('PilotagePage client side - Actions', () => {
           screen.queryByText('Vous n’avez pas d’action à qualifier.')
         ).not.toBeInTheDocument()
       })
+    })
+  })
+
+  describe('quand la récupération des actions à qualifier a échoué', () => {
+    beforeEach(async () => {
+      // Given
+      ;(getActionsAQualifierClientSide as jest.Mock).mockResolvedValue({
+        actions: uneListeDActionsAQualifier(),
+        metadonnees: { nombrePages: 1, nombreTotal: 5 },
+      })
+      ;(useRouter as jest.Mock).mockReturnValue({
+        replace: jest.fn(),
+        refresh: jest.fn(),
+      })
+
+      // When
+      await renderWithContexts(
+        <Pilotage
+          onglet='ACTIONS'
+          categoriesActions={desCategories()}
+          rdvsEtAnimationsCollectivesInitiaux={{
+            donnees: [],
+            metadonnees: {
+              nombreAC: 0,
+              nombreRdvs: 0,
+              nombrePages: 0,
+              nombreTotal: 0,
+            },
+          }}
+        />
+      )
+    })
+
+    it('affiche l’erreur dans le résumé des activités', () => {
+      // Then
+      expect(getByDescriptionTerm('Les actions')).toHaveTextContent(
+        'Impossible de récupérer les actions'
+      )
+    })
+
+    it('affiche l’erreur à la place de la liste', () => {
+      // Then
+      expect(
+        screen.getByText('La récupération des actions à qualifier a échoué.')
+      ).toBeInTheDocument()
+    })
+
+    it('permet de réessayer', async () => {
+      // When
+      await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+
+      // Then
+      expect(getActionsAQualifierClientSide).toHaveBeenCalledWith(
+        'id-conseiller-1',
+        { page: 1, tri: 'REALISATION_CHRONOLOGIQUE' }
+      )
+      expect(
+        screen.getByRole('table', {
+          name: 'Liste des actions à qualifier',
+        })
+      ).toBeInTheDocument()
+      expect(getByDescriptionTerm('Les actions')).toHaveTextContent(
+        '5 À qualifier'
+      )
     })
   })
 
