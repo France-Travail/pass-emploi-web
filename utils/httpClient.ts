@@ -223,8 +223,9 @@ async function deconnecter(): Promise<void> {
   const logoutUrl = '/api/auth/federated-logout'
   if (typeof window === 'undefined') redirect(logoutUrl)
 
-  // Côté navigateur, le 401 peut venir d'un access token expiré que connect n'a pas pu
-  // rafraîchir temporairement : la session est gardée, le refresh sera retenté.
+  // Côté navigateur, un 401 suit parfois un refresh refusé temporairement par connect
+  // (429, 5xx) : la session est gardée et le refresh sera retenté. Un refresh refusé
+  // définitivement (RefreshAccessTokenError) déconnecte, comme avant.
   const session = await getSession()
   if (session?.error === RefreshTemporairementImpossible) return
 
