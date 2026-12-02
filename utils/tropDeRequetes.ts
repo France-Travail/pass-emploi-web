@@ -13,8 +13,11 @@ export function lireRetryAfter(headers?: Headers): number | undefined {
     : undefined
 }
 
+export const TITRE_TROP_DE_REQUETES =
+  'Une erreur est survenue suite à de nombreuses requêtes'
+
 export function messageTropDeRequetes(delaiSecondes?: number): string {
-  return `Trop de requêtes, réessayez dans ${formaterDelai(delaiSecondes)}.`
+  return `Veuillez réessayer dans ${formaterDelai(delaiSecondes)}.`
 }
 
 // Next masque en production le message des erreurs serveur avant de les passer à error.tsx,

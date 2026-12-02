@@ -5,7 +5,11 @@ import Button from 'components/ui/Button/Button'
 import IllustrationComponent, {
   IllustrationName,
 } from 'components/ui/IllustrationComponent'
-import { lireTropDeRequetes, messageTropDeRequetes } from 'utils/tropDeRequetes'
+import {
+  lireTropDeRequetes,
+  messageTropDeRequetes,
+  TITRE_TROP_DE_REQUETES,
+} from 'utils/tropDeRequetes'
 
 type PageErreurProps = {
   error: unknown
@@ -17,7 +21,9 @@ export default function PageErreur({
   retry,
 }: Readonly<PageErreurProps>) {
   const tropDeRequetes = lireTropDeRequetes(error)
-  const titre = tropDeRequetes ? 'Trop de requêtes' : 'Une erreur est survenue'
+  const titre = tropDeRequetes
+    ? TITRE_TROP_DE_REQUETES
+    : 'Une erreur est survenue'
   const message = tropDeRequetes
     ? messageTropDeRequetes(tropDeRequetes.delaiSecondes)
     : 'La page n’a pas pu être chargée. Réessayez dans quelques instants.'

@@ -24,12 +24,12 @@ describe('tropDeRequetes', () => {
 
   describe('messageTropDeRequetes', () => {
     it.each([
-      [undefined, 'Trop de requêtes, réessayez dans quelques instants.'],
-      [0, 'Trop de requêtes, réessayez dans quelques instants.'],
-      [1, 'Trop de requêtes, réessayez dans 1 seconde.'],
-      [45, 'Trop de requêtes, réessayez dans 45 secondes.'],
-      [60, 'Trop de requêtes, réessayez dans 1 minute.'],
-      [61, 'Trop de requêtes, réessayez dans 2 minutes.'],
+      [undefined, 'Veuillez réessayer dans quelques instants.'],
+      [0, 'Veuillez réessayer dans quelques instants.'],
+      [1, 'Veuillez réessayer dans 1 seconde.'],
+      [45, 'Veuillez réessayer dans 45 secondes.'],
+      [60, 'Veuillez réessayer dans 1 minute.'],
+      [61, 'Veuillez réessayer dans 2 minutes.'],
     ])('délai de %s secondes : %s', (delai, message) => {
       expect(messageTropDeRequetes(delai)).toEqual(message)
     })

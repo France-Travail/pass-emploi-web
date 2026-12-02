@@ -207,7 +207,7 @@ describe('HttpClient', () => {
         expect(error.statusCode).toEqual(429)
         expect(error.delaiSecondes).toEqual(30)
         expect(error.message).toEqual(
-          'Trop de requêtes, réessayez dans 30 secondes.'
+          'Une erreur est survenue suite à de nombreuses requêtes. Veuillez réessayer dans 30 secondes.'
         )
         expect(error.digest).toEqual('TROP_DE_REQUETES;30')
       })

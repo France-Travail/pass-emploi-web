@@ -24,8 +24,11 @@ describe('AlerteTropDeRequetes', () => {
     // Then
     expect(
       screen.getByRole('alert', {
-        name: 'Trop de requêtes, réessayez dans 30 secondes.',
+        name: 'Une erreur est survenue suite à de nombreuses requêtes',
       })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Veuillez réessayer dans 30 secondes.')
     ).toBeInTheDocument()
   })
 

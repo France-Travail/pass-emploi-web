@@ -17,10 +17,13 @@ describe('PageErreur', () => {
 
     // Then
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Trop de requêtes' })
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Une erreur est survenue suite à de nombreuses requêtes',
+      })
     ).toBeInTheDocument()
     expect(
-      screen.getByText('Trop de requêtes, réessayez dans 2 minutes.')
+      screen.getByText('Veuillez réessayer dans 2 minutes.')
     ).toBeInTheDocument()
   })
 

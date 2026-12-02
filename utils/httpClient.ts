@@ -11,6 +11,7 @@ import {
   lireRetryAfter,
   messageTropDeRequetes,
   signalerTropDeRequetes,
+  TITRE_TROP_DE_REQUETES,
 } from 'utils/tropDeRequetes'
 
 // ── Types publics ────────────────────────────────────────────────────────────
@@ -28,7 +29,10 @@ export class TropDeRequetesError extends ApiError {
   readonly digest: string
 
   constructor(readonly delaiSecondes?: number) {
-    super(429, messageTropDeRequetes(delaiSecondes))
+    super(
+      429,
+      `${TITRE_TROP_DE_REQUETES}. ${messageTropDeRequetes(delaiSecondes)}`
+    )
     this.digest = digestTropDeRequetes(delaiSecondes)
   }
 }

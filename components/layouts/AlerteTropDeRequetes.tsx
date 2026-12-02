@@ -6,6 +6,7 @@ import FailureAlert from 'components/ui/Notifications/FailureAlert'
 import {
   ecouterTropDeRequetes,
   messageTropDeRequetes,
+  TITRE_TROP_DE_REQUETES,
 } from 'utils/tropDeRequetes'
 
 type Refus = { delaiSecondes?: number }
@@ -33,8 +34,10 @@ export default function AlerteTropDeRequetes() {
 
   return (
     <FailureAlert
-      label={messageTropDeRequetes(refus.delaiSecondes)}
+      label={TITRE_TROP_DE_REQUETES}
       onAcknowledge={() => setRefus(undefined)}
-    />
+    >
+      <p className='pl-8'>{messageTropDeRequetes(refus.delaiSecondes)}</p>
+    </FailureAlert>
   )
 }
