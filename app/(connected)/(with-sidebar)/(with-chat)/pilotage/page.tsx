@@ -42,7 +42,7 @@ export default async function Pilotage({
 
   const [conseiller, actions, categoriesActions] = await Promise.all([
     getConseillerServerSide(user, accessToken),
-    getActionsAQualifierServerSide(user.id, accessToken),
+    getActionsAQualifierServerSide(user.id, accessToken).catch(() => undefined),
     getSituationsNonProfessionnelles({ avecNonSNP: false }, accessToken),
   ])
 
@@ -83,7 +83,12 @@ export default async function Pilotage({
       <PageHeaderPortal header='Pilotage' />
 
       <PilotagePage
-        actions={{ donnees: actions.actions, metadonnees: actions.metadonnees }}
+        actions={
+          actions && {
+            donnees: actions.actions,
+            metadonnees: actions.metadonnees,
+          }
+        }
         categoriesActions={categoriesActions}
         rdvsEtAnimationsCollectivesInitiaux={
           evenements && {

@@ -164,7 +164,7 @@ function EnvoiMessageGroupePage({ listes, returnTo }: EnvoiMessageGroupeProps) {
       }
     } catch (error) {
       setErreurUploadPieceJointe(
-        error instanceof ApiError
+        error instanceof ApiError && error.statusCode < 500
           ? error.message
           : 'Suite à un problème inconnu le téléversement de la pièce jointe a échoué. Vous pouvez réessayer.'
       )
@@ -193,7 +193,7 @@ function EnvoiMessageGroupePage({ listes, returnTo }: EnvoiMessageGroupeProps) {
       router.push(returnTo)
     } catch (error) {
       setErreurEnvoi(
-        error instanceof ApiError
+        error instanceof ApiError && error.statusCode < 500
           ? error.message
           : "Suite à un problème inconnu l'envoi du message a échoué. Vous pouvez réessayer."
       )

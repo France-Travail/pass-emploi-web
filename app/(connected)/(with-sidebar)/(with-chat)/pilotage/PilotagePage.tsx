@@ -5,7 +5,9 @@ import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
+import EmptyState from 'components/EmptyState'
 import IconComponent, { IconName } from 'components/ui/IconComponent'
+import { IllustrationName } from 'components/ui/IllustrationComponent'
 import Tab from 'components/ui/Navigation/Tab'
 import TabList from 'components/ui/Navigation/TabList'
 import { ActionPilotage, SituationNonProfessionnelle } from 'interfaces/action'
@@ -59,8 +61,13 @@ const ongletProps: {
   },
 }
 
+type ActionsAQualifier = {
+  donnees: ActionPilotage[]
+  metadonnees: MetadonneesPagination
+}
+
 type PilotageProps = {
-  actions: { donnees: ActionPilotage[]; metadonnees: MetadonneesPagination }
+  actions?: ActionsAQualifier
   categoriesActions: SituationNonProfessionnelle[]
   onglet: Onglet
   sessions?: SessionsAClore[]
@@ -82,6 +89,11 @@ function PilotagePage({
   const router = useRouter()
 
   const [currentTab, setCurrentTab] = useState<Onglet>(onglet)
+
+  const [actionsRechargees, setActionsRechargees] = useState<
+    ActionsAQualifier | undefined
+  >()
+  const actionsAQualifier = actions ?? actionsRechargees
 
   const totalAnimationsCollectives = rdvsEtAnimationsCollectivesInitiaux
     ? calculeNombreAC(rdvsEtAnimationsCollectivesInitiaux.donnees)
@@ -124,6 +136,18 @@ function PilotagePage({
       await import('services/actions.service')
 
     return getActionsAQualifierClientSide(conseiller.id, options)
+  }
+
+  async function rechargerActions() {
+    try {
+      const { actions: donnees, metadonnees } = await chargerActions({
+        page: 1,
+        tri: 'REALISATION_CHRONOLOGIQUE',
+      })
+      setActionsRechargees({ donnees, metadonnees })
+    } catch {
+      // L'encart d'erreur reste affiché : la conseillère peut réessayer.
+    }
   }
 
   async function chargerRdvsEtAC(page: number): Promise<{
@@ -209,12 +233,17 @@ function PilotagePage({
         <dl className='mt-4 flex gap-8'>
           <div>
             <dt className='text-base-bold'>Les actions</dt>
-            <dd className='mt-2 rounded-base px-3 py-2 bg-primary-lighten text-primary-darken'>
-              <div className='text-xl-bold'>
-                {actions.metadonnees.nombreTotal}
-              </div>
-              <span className='text-base-bold'> À qualifier</span>
-            </dd>
+            {!actionsAQualifier && (
+              <CompteurEnErreur libelle='Impossible de récupérer les actions' />
+            )}
+            {actionsAQualifier && (
+              <dd className='mt-2 rounded-base px-3 py-2 bg-primary-lighten text-primary-darken'>
+                <div className='text-xl-bold'>
+                  {actionsAQualifier.metadonnees.nombreTotal}
+                </div>
+                <span className='text-base-bold'> À qualifier</span>
+              </dd>
+            )}
           </div>
 
           {conseiller.agence?.id && (
@@ -241,20 +270,7 @@ function PilotagePage({
                 <div>
                   <dt className='text-base-bold'>Sessions i-milo</dt>
                   {!sessions && (
-                    <dd className='mt-2 rounded-base px-3 py-2 text-warning bg-warning-lighten'>
-                      <div className='text-xl-bold flex gap-2 items-center'>
-                        <IconComponent
-                          name={IconName.Error}
-                          focusable={false}
-                          aria-hidden={true}
-                          className='w-4 h-4 fill-warning'
-                        />
-                        Erreur
-                      </div>
-                      <span className='text-base-bold'>
-                        Impossible de récupérer les sessions
-                      </span>
-                    </dd>
+                    <CompteurEnErreur libelle='Impossible de récupérer les sessions' />
                   )}
                   {sessions && (
                     <dd className='mt-2 rounded-base px-3 py-2 bg-primary-lighten text-primary-darken'>
@@ -323,13 +339,24 @@ function PilotagePage({
           id='liste-actions-à-qualifier'
           className='mt-6 pb-8 border-b border-primary-lighten'
         >
-          <OngletActionsPilotage
-            categories={categoriesActions}
-            actionsInitiales={actions.donnees}
-            metadonneesInitiales={actions.metadonnees}
-            getActions={chargerActions}
-            onLienExterne={setTrackingLabel}
-          />
+          {!actionsAQualifier && (
+            <EmptyState
+              illustrationName={IllustrationName.Maintenance}
+              titre='La récupération des actions à qualifier a échoué.'
+              sousTitre='Vous pouvez réessayer.'
+              bouton={{ onClick: rechargerActions, label: 'Réessayer' }}
+            />
+          )}
+
+          {actionsAQualifier && (
+            <OngletActionsPilotage
+              categories={categoriesActions}
+              actionsInitiales={actionsAQualifier.donnees}
+              metadonneesInitiales={actionsAQualifier.metadonnees}
+              getActions={chargerActions}
+              onLienExterne={setTrackingLabel}
+            />
+          )}
         </div>
       )}
 
@@ -389,6 +416,23 @@ function PilotagePage({
         </div>
       )}
     </>
+  )
+}
+
+function CompteurEnErreur({ libelle }: { libelle: string }) {
+  return (
+    <dd className='mt-2 rounded-base px-3 py-2 text-warning bg-warning-lighten'>
+      <div className='text-xl-bold flex gap-2 items-center'>
+        <IconComponent
+          name={IconName.Error}
+          focusable={false}
+          aria-hidden={true}
+          className='w-4 h-4 fill-warning'
+        />
+        Erreur
+      </div>
+      <span className='text-base-bold'>{libelle}</span>
+    </dd>
   )
 }
 

@@ -141,6 +141,22 @@ describe('PilotagePage server side', () => {
       )
     })
 
+    it('ne pète pas si la récupération des actions à qualifier échoue', async () => {
+      // Given
+      ;(getActionsAQualifierServerSide as jest.Mock).mockRejectedValueOnce(
+        new Error('timeout')
+      )
+
+      // When
+      render(await Pilotage({}))
+
+      // Then
+      expect(PilotagePage).toHaveBeenCalledWith(
+        expect.objectContaining({ actions: undefined, onglet: 'ACTIONS' }),
+        undefined
+      )
+    })
+
     it('ne pète pas si la récupération des sessions échoue', async () => {
       // Given
       ;(getConseillerServerSide as jest.Mock).mockResolvedValue(

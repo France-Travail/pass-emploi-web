@@ -1,6 +1,9 @@
 export const LIBELLE_ERREUR_QUALIFICATION =
   'Suite à un problème inconnu la qualification a échoué. Vous pouvez réessayer.'
 
+export const LIBELLE_ERREUR_CHARGEMENT_ACTIONS =
+  'Le chargement des actions a échoué. Vous pouvez réessayer.'
+
 export const LIBELLE_ACTION_EN_ERREUR =
   'La qualification de cette action a échoué. Vous pouvez réessayer.'
 
