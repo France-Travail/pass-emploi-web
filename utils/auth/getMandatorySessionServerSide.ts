@@ -4,7 +4,10 @@ import { redirect } from 'next/navigation'
 import { Session } from 'next-auth'
 
 import { getSessionServerSide } from 'utils/auth/auth'
-import { RefreshAccessTokenError } from 'utils/auth/authenticator'
+import {
+  RefreshAccessTokenError,
+  RefreshTemporairementImpossible,
+} from 'utils/auth/erreursRefresh'
 import { requestContext } from 'utils/monitoring/requestContext'
 
 export default async function getMandatorySessionServerSide(): Promise<Session> {
@@ -22,6 +25,10 @@ export default async function getMandatorySessionServerSide(): Promise<Session> 
 
   if (session.error === RefreshAccessTokenError)
     redirect('/api/auth/federated-logout')
+
+  // Affiche la page d'erreur (error.tsx) sans déconnecter : le refresh sera retenté.
+  if (session.error === RefreshTemporairementImpossible)
+    throw new Error('Rafraîchissement de la session temporairement impossible')
 
   const { user }: Session = session
   const userAPM: UserObject = {

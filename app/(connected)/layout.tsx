@@ -7,7 +7,9 @@ import A11yPageTitle from 'components/A11yPageTitle'
 import { MODAL_ROOT_ID } from 'components/globals'
 import LiensEvitement from 'components/LiensEvitement'
 import { titreSite } from 'components/TitrePage'
+import { BeneficiaireFromListe } from 'interfaces/beneficiaire'
 import {
+  Conseiller,
   doitChoisirSonDispositif,
   doitConfirmerSonDispositif,
   doitRenseignerSonAgence,
@@ -15,8 +17,11 @@ import {
 import { estPassEmploi } from 'interfaces/structure'
 import { getBeneficiairesDuConseillerServerSide } from 'services/beneficiaires.service'
 import { getConseillerServerSide } from 'services/conseiller.service'
-import AppContextProviders from 'utils/AppContextProviders'
+import AppContextProviders, {
+  ChargementImpossible,
+} from 'utils/AppContextProviders'
 import getMandatorySessionServerSide from 'utils/auth/getMandatorySessionServerSide'
+import { estUnRefusTemporaire, TropDeRequetesError } from 'utils/httpClient'
 
 const PAGES_SANS_DISPOSITIF = new Set(['/', '/consentement-cgu'])
 
@@ -45,15 +50,32 @@ export default async function LayoutWhenConnected({
 }) {
   const { accessToken, user } = await getMandatorySessionServerSide()
 
-  const [conseiller, portefeuille] = await Promise.all([
-    getConseillerServerSide(user, accessToken),
-    getBeneficiairesDuConseillerServerSide(user.id, accessToken),
-  ])
+  let conseiller: Conseiller | undefined
+  let portefeuille: BeneficiaireFromListe[] | undefined
+  let chargementImpossible: ChargementImpossible | undefined
+  try {
+    ;[conseiller, portefeuille] = await Promise.all([
+      getConseillerServerSide(user, accessToken),
+      getBeneficiairesDuConseillerServerSide(user.id, accessToken),
+    ])
+  } catch (erreur) {
+    // Refus temporaire : AppContextProviders garde le conseiller déjà chargé côté navigateur
+    // (bouton Réessayer), pour ne pas perdre le menu.
+    if (!estUnRefusTemporaire(erreur)) throw erreur
+    chargementImpossible = {
+      delaiSecondes:
+        erreur instanceof TropDeRequetesError
+          ? erreur.delaiSecondes
+          : undefined,
+      tropDeRequetes: erreur instanceof TropDeRequetesError,
+    }
+  }
 
   if (
-    doitChoisirSonDispositif(conseiller) ||
-    doitConfirmerSonDispositif(conseiller) ||
-    doitRenseignerSonAgence(conseiller)
+    conseiller &&
+    (doitChoisirSonDispositif(conseiller) ||
+      doitConfirmerSonDispositif(conseiller) ||
+      doitRenseignerSonAgence(conseiller))
   ) {
     const cheminCourant = (await headers()).get('x-current-path') ?? '/'
     if (!PAGES_SANS_DISPOSITIF.has(cheminCourant))
@@ -62,7 +84,11 @@ export default async function LayoutWhenConnected({
 
   return (
     <>
-      <AppContextProviders conseiller={conseiller} portefeuille={portefeuille}>
+      <AppContextProviders
+        conseiller={conseiller}
+        portefeuille={portefeuille}
+        chargementImpossible={chargementImpossible}
+      >
         <A11yPageTitle />
         <LiensEvitement />
 

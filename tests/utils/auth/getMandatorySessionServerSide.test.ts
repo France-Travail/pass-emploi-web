@@ -1,13 +1,11 @@
 /**
  * @jest-environment node
  */
+import { redirect } from 'next/navigation'
 import { Session } from 'next-auth'
 
 jest.mock('utils/auth/auth', () => ({
   getSessionServerSide: jest.fn(),
-}))
-jest.mock('utils/auth/authenticator', () => ({
-  RefreshAccessTokenError: 'RefreshAccessTokenError',
 }))
 jest.mock('next/navigation', () => ({
   redirect: jest.fn(),
@@ -20,6 +18,10 @@ jest.mock('elastic-apm-node', () => ({
 }))
 
 import { getSessionServerSide } from 'utils/auth/auth'
+import {
+  RefreshAccessTokenError,
+  RefreshTemporairementImpossible,
+} from 'utils/auth/erreursRefresh'
 import getMandatorySessionServerSide from 'utils/auth/getMandatorySessionServerSide'
 import { requestContext } from 'utils/monitoring/requestContext'
 
@@ -57,6 +59,29 @@ describe('getMandatorySessionServerSide', () => {
         structure: 'MILO',
       })
     })
+  })
+
+  it('déconnecte quand le refresh du token est refusé', async () => {
+    mockGetSessionServerSide.mockResolvedValue({
+      ...makeSession(),
+      error: RefreshAccessTokenError,
+    })
+
+    await getMandatorySessionServerSide()
+
+    expect(redirect).toHaveBeenCalledWith('/api/auth/federated-logout')
+  })
+
+  it('lève une erreur sans déconnecter quand le refresh est temporairement impossible', async () => {
+    mockGetSessionServerSide.mockResolvedValue({
+      ...makeSession(),
+      error: RefreshTemporairementImpossible,
+    })
+
+    await expect(getMandatorySessionServerSide()).rejects.toThrow(
+      'Rafraîchissement de la session temporairement impossible'
+    )
+    expect(redirect).not.toHaveBeenCalled()
   })
 
   it("n'écrit USER qu'une seule fois si appelé plusieurs fois", async () => {

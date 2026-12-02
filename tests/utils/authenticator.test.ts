@@ -5,7 +5,16 @@ import { JWT } from 'next-auth/jwt'
 
 import { structureMilo } from 'interfaces/structure'
 import { handleJWTAndRefresh } from 'utils/auth/authenticator'
-import { fetchJson } from 'utils/httpClient'
+import {
+  RefreshAccessTokenError,
+  RefreshTemporairementImpossible,
+} from 'utils/auth/erreursRefresh'
+import {
+  ApiError,
+  fetchJson,
+  TropDeRequetesError,
+  UnexpectedError,
+} from 'utils/httpClient'
 
 jest.mock('utils/monitoring/logger', () => ({
   rootLogger: { info: jest.fn(), error: jest.fn() },
@@ -16,7 +25,10 @@ jest.mock('utils/monitoring/ecsHelpers', () => ({
     message: (e as any).message,
   })),
 }))
-jest.mock('utils/httpClient')
+jest.mock('utils/httpClient', () => ({
+  ...jest.requireActual('utils/httpClient'),
+  fetchJson: jest.fn(),
+}))
 
 describe('Authenticator', () => {
   let now: DateTime
@@ -266,6 +278,72 @@ describe('Authenticator', () => {
       expect(fetchJson).toHaveBeenCalledTimes(1)
       expect(r1).toEqual(r2)
       expect(r2).toEqual(r3)
+    })
+  })
+
+  describe('refus du refresh', () => {
+    const jwtExpire = () =>
+      jwtFixture({
+        accessToken: 'ancien-access',
+        refreshToken: 'ancien-refresh',
+        expiresAtTimestamp: Date.now() - 1000,
+      })
+
+    it('déconnecte quand le refresh token est refusé', async () => {
+      // Given
+      ;(fetchJson as jest.Mock).mockRejectedValue(
+        new ApiError(400, 'invalid_grant')
+      )
+
+      // When
+      const actual = await handleJWTAndRefresh({ jwt: jwtExpire() })
+
+      // Then
+      expect(actual.error).toEqual(RefreshAccessTokenError)
+    })
+
+    it.each([
+      ['un 429', new TropDeRequetesError(30)],
+      ['une erreur serveur', new ApiError(503, 'Service Unavailable')],
+      ['une erreur réseau', new UnexpectedError('fetch failed')],
+    ])(
+      'garde la session sur %s et garde le token courant',
+      async (_cas, erreur) => {
+        // Given
+        ;(fetchJson as jest.Mock).mockRejectedValue(erreur)
+
+        // When
+        const actual = await handleJWTAndRefresh({ jwt: jwtExpire() })
+
+        // Then
+        expect(actual.error).toEqual(RefreshTemporairementImpossible)
+        expect(actual.accessToken).toEqual('ancien-access')
+        expect(actual.refreshToken).toEqual('ancien-refresh')
+      }
+    )
+
+    it("retente le refresh après un refus temporaire, même avant l'expiration, et efface l'erreur", async () => {
+      // Given
+      ;(fetchJson as jest.Mock).mockResolvedValue({
+        content: {
+          access_token: 'new-access',
+          refresh_token: 'new-refresh',
+          expires_in: 300,
+        },
+      })
+      const jwt = jwtFixture({
+        refreshToken: 'refresh-apres-refus',
+        expiresAtTimestamp: Date.now() + 60_000,
+        error: RefreshTemporairementImpossible,
+      })
+
+      // When
+      const actual = await handleJWTAndRefresh({ jwt })
+
+      // Then
+      expect(fetchJson).toHaveBeenCalledTimes(1)
+      expect(actual.accessToken).toEqual('new-access')
+      expect(actual.error).toBeUndefined()
     })
   })
 

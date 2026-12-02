@@ -22,6 +22,7 @@ import {
 import { getBeneficiairesDuConseillerServerSide } from 'services/beneficiaires.service'
 import { getConseillerServerSide } from 'services/conseiller.service'
 import { ConseillerProvider } from 'utils/conseiller/conseillerContext'
+import { ApiError, TropDeRequetesError } from 'utils/httpClient'
 import { PortefeuilleProvider } from 'utils/portefeuilleContext'
 
 jest.mock('next-auth', () => ({ getServerSession: jest.fn() }))
@@ -132,6 +133,69 @@ describe('LayoutWhenConnected', () => {
           ),
         }),
         undefined
+      )
+    })
+  })
+
+  describe('quand le chargement du conseiller est refusé temporairement', () => {
+    beforeEach(() => {
+      // Given
+      ;(getServerSession as jest.Mock).mockResolvedValue({
+        user: { estConseiller: true, id: 'user-id' },
+        accessToken: 'accessToken',
+      })
+      conseiller = unConseiller()
+      portefeuille = desItemsBeneficiaires()
+      ;(getBeneficiairesDuConseillerServerSide as jest.Mock).mockResolvedValue(
+        portefeuille
+      )
+    })
+
+    it('garde le conseiller déjà affiché au rafraîchissement', async () => {
+      // Given
+      ;(getConseillerServerSide as jest.Mock).mockResolvedValue(conseiller)
+      const { rerender } = render(
+        await LayoutWhenConnected({ children: <div /> })
+      )
+      ;(getConseillerServerSide as jest.Mock).mockRejectedValue(
+        new TropDeRequetesError(30)
+      )
+      ;(ConseillerProvider as jest.Mock).mockClear()
+
+      // When
+      rerender(await LayoutWhenConnected({ children: <div /> }))
+
+      // Then
+      expect(ConseillerProvider).toHaveBeenCalledWith(
+        expect.objectContaining({ conseiller }),
+        undefined
+      )
+    })
+
+    it('transmet le refus à la page d’erreur au premier affichage', async () => {
+      // Given
+      jest.spyOn(console, 'error').mockImplementation(() => {})
+      ;(getConseillerServerSide as jest.Mock).mockRejectedValue(
+        new TropDeRequetesError(30)
+      )
+      const layout = await LayoutWhenConnected({ children: <div /> })
+
+      // When - Then
+      expect(() => render(layout)).toThrow(TropDeRequetesError)
+    })
+
+    it('laisse remonter un refus définitif', async () => {
+      // Given
+      ;(getConseillerServerSide as jest.Mock).mockRejectedValue(
+        new ApiError(404, 'Conseiller introuvable')
+      )
+
+      // When
+      const promise = LayoutWhenConnected({ children: <div /> })
+
+      // Then
+      await expect(promise).rejects.toEqual(
+        new ApiError(404, 'Conseiller introuvable')
       )
     })
   })

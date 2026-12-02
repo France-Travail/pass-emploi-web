@@ -10,7 +10,11 @@ import {
   profilVersStructureLegacy,
   structureLegacyVersProfil,
 } from 'interfaces/profil'
-import { fetchJson } from 'utils/httpClient'
+import {
+  RefreshAccessTokenError,
+  RefreshTemporairementImpossible,
+} from 'utils/auth/erreursRefresh'
+import { estUnRefusTemporaire, fetchJson } from 'utils/httpClient'
 import { toEcsError } from 'utils/monitoring/ecsHelpers'
 import { rootLogger } from 'utils/monitoring/logger'
 
@@ -23,8 +27,6 @@ interface RefreshedTokens {
   refresh_token: string | undefined
   expires_in: number | undefined
 }
-
-export const RefreshAccessTokenError = 'RefreshAccessTokenError'
 
 const issuerPrefix = process.env.KEYCLOAK_ISSUER
 
@@ -47,7 +49,8 @@ export async function handleJWTAndRefresh({
       })
     : false
 
-  if (!tokenIsExpired) return hydratedJWT
+  const refreshARetenter = hydratedJWT.error === RefreshTemporairementImpossible
+  if (!tokenIsExpired && !refreshARetenter) return hydratedJWT
 
   const key = hydratedJWT.refreshToken
   if (!key) return refreshAccessToken(hydratedJWT)
@@ -129,6 +132,7 @@ async function refreshAccessToken(jwt: HydratedJWT): Promise<HydratedJWT> {
       structureConseiller: profil
         ? profilVersStructureLegacy(profil)
         : jwt.structureConseiller,
+      error: undefined,
     }
   } catch (error) {
     rootLogger.info(
@@ -142,7 +146,9 @@ async function refreshAccessToken(jwt: HydratedJWT): Promise<HydratedJWT> {
 
     return {
       ...jwt,
-      error: RefreshAccessTokenError,
+      error: estUnRefusTemporaire(error)
+        ? RefreshTemporairementImpossible
+        : RefreshAccessTokenError,
     }
   }
 }

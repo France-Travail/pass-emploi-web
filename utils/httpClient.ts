@@ -1,9 +1,18 @@
 import { redirect } from 'next/navigation'
+import { getSession } from 'next-auth/react'
 
+import { RefreshTemporairementImpossible } from 'utils/auth/erreursRefresh'
 import { toEcsError } from 'utils/monitoring/ecsHelpers'
 import { captureError } from 'utils/monitoring/elastic'
 import { rootLogger } from 'utils/monitoring/logger'
 import { navigateTo } from 'utils/navigation'
+import {
+  digestTropDeRequetes,
+  lireRetryAfter,
+  messageTropDeRequetes,
+  signalerTropDeRequetes,
+  TITRE_TROP_DE_REQUETES,
+} from 'utils/tropDeRequetes'
 
 // ── Types publics ────────────────────────────────────────────────────────────
 
@@ -16,10 +25,29 @@ export class ApiError implements Error {
   ) {}
 }
 
+export class TropDeRequetesError extends ApiError {
+  readonly digest: string
+
+  constructor(readonly delaiSecondes?: number) {
+    super(
+      429,
+      `${TITRE_TROP_DE_REQUETES}. ${messageTropDeRequetes(delaiSecondes)}`
+    )
+    this.digest = digestTropDeRequetes(delaiSecondes)
+  }
+}
+
 export class UnexpectedError implements Error {
   name = 'UNEXPECTED_ERROR'
 
   constructor(readonly message: string) {}
+}
+
+// Refus qui passera en réessayant : rate limit, erreur serveur ou réseau.
+export function estUnRefusTemporaire(erreur: unknown): boolean {
+  if (erreur instanceof ApiError)
+    return erreur.statusCode === 429 || erreur.statusCode >= 500
+  return erreur instanceof UnexpectedError
 }
 
 export interface FetchOptions {
@@ -154,18 +182,12 @@ async function handleHttpError(
     logoutOn401: boolean
   }
 ): Promise<void> {
-  if (response.status === 401 && logoutOn401) {
-    const logoutUrl = '/api/auth/federated-logout'
-    if (typeof window !== 'undefined') {
-      navigateTo(logoutUrl)
-    } else {
-      redirect(logoutUrl)
-    }
-  }
+  if (response.status === 401 && logoutOn401) await deconnecter()
 
-  const json: any = await response.json()
-  const message = json?.message || response.statusText
-  const error = new ApiError(response.status, message)
+  const error =
+    response.status === 429
+      ? new TropDeRequetesError(lireRetryAfter(response.headers))
+      : new ApiError(response.status, await lireMessage(response))
   const level = response.status >= 500 ? 'error' : 'info'
 
   rootLogger[level](
@@ -190,8 +212,34 @@ async function handleHttpError(
     'external_api_call'
   )
 
+  if (error instanceof TropDeRequetesError && typeof window !== 'undefined')
+    signalerTropDeRequetes(error.delaiSecondes)
+
   captureError(error)
   throw error
+}
+
+async function deconnecter(): Promise<void> {
+  const logoutUrl = '/api/auth/federated-logout'
+  if (typeof window === 'undefined') redirect(logoutUrl)
+
+  // Côté navigateur, un 401 suit parfois un refresh refusé temporairement par connect
+  // (429, 5xx) : la session est gardée et le refresh sera retenté. Un refresh refusé
+  // définitivement (RefreshAccessTokenError) déconnecte, comme avant.
+  const session = await getSession()
+  if (session?.error === RefreshTemporairementImpossible) return
+
+  navigateTo(logoutUrl)
+}
+
+// Le corps d'une erreur n'est pas toujours du JSON (page HTML d'un proxy, réponse vide).
+async function lireMessage(response: Response): Promise<string> {
+  try {
+    const json: any = await response.json()
+    return json?.message || response.statusText
+  } catch {
+    return response.statusText
+  }
 }
 
 function nsFrom(startMs: number): number {
