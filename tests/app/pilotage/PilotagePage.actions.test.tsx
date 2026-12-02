@@ -341,6 +341,21 @@ describe('PilotagePage client side - Actions', () => {
       ).toBeInTheDocument()
     })
 
+    it('affiche le message de l’api quand il est spécifique', async () => {
+      // Given
+      ;(getActionsAQualifierClientSide as jest.Mock).mockRejectedValueOnce(
+        new ApiError(400, 'La page demandée n’existe pas')
+      )
+
+      // When
+      await userEvent.click(screen.getByLabelText('Page 2'))
+
+      // Then
+      expect(
+        screen.getByText('La page demandée n’existe pas')
+      ).toBeInTheDocument()
+    })
+
     it('met à jour les actions avec la page demandée ', async () => {
       // When
       await userEvent.click(

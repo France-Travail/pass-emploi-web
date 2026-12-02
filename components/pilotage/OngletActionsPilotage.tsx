@@ -87,8 +87,12 @@ export default function OngletActionsPilotage({
   }) {
     try {
       await rafraichirActions(options)
-    } catch {
-      setErreur(LIBELLE_ERREUR_CHARGEMENT_ACTIONS)
+    } catch (error) {
+      setErreur(
+        error instanceof ApiError && error.statusCode < 500
+          ? error.message
+          : LIBELLE_ERREUR_CHARGEMENT_ACTIONS
+      )
     }
   }
 

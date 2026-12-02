@@ -26,6 +26,7 @@ import {
 } from 'services/sessions.service'
 import { MetadonneesPagination, MetadonneesPilotage } from 'types/pagination'
 import getMandatorySessionServerSide from 'utils/auth/getMandatorySessionServerSide'
+import { TropDeRequetesError } from 'utils/httpClient'
 
 export const metadata: Metadata = {
   title: 'Pilotage',
@@ -42,7 +43,9 @@ export default async function Pilotage({
 
   const [conseiller, actions, categoriesActions] = await Promise.all([
     getConseillerServerSide(user, accessToken),
-    getActionsAQualifierServerSide(user.id, accessToken).catch(() => undefined),
+    getActionsAQualifierServerSide(user.id, accessToken).catch(
+      ignorerSaufTropDeRequetes
+    ),
     getSituationsNonProfessionnelles({ avecNonSNP: false }, accessToken),
   ])
 
@@ -101,6 +104,11 @@ export default async function Pilotage({
       />
     </>
   )
+}
+
+function ignorerSaufTropDeRequetes(erreur: unknown): undefined {
+  if (erreur instanceof TropDeRequetesError) throw erreur
+  return undefined
 }
 
 function calculerMetadonnees(evenements: {
