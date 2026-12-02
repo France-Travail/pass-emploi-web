@@ -718,6 +718,47 @@ describe('PilotagePage client side - Actions', () => {
         })
       })
 
+      describe('quand la qualification réussit mais que le rechargement des actions échoue', () => {
+        it('affiche l’échec du chargement, pas celui de la qualification', async () => {
+          // Given
+          ;(qualifierActions as jest.Mock).mockResolvedValue({
+            idsActionsEnErreur: [],
+          })
+          ;(getActionsAQualifierClientSide as jest.Mock).mockRejectedValue(
+            new ApiError(500, 'internal server error')
+          )
+          await userEvent.click(
+            screen.getByRole('checkbox', {
+              name: `Sélection ${actions[0].titre} ${actions[0].categorie?.libelle ?? ''}`,
+            })
+          )
+
+          // When
+          await userEvent.click(
+            screen.getByRole('button', {
+              name: 'Qualifier les actions en SNP',
+            })
+          )
+          await userEvent.click(
+            screen.getByRole('button', {
+              name: 'Qualifier et envoyer à i-milo',
+            })
+          )
+
+          // Then
+          expect(
+            screen.getByText(
+              'Le chargement des actions a échoué. Vous pouvez réessayer.'
+            )
+          ).toBeInTheDocument()
+          expect(
+            screen.queryByText(
+              'Suite à un problème inconnu la qualification a échoué. Vous pouvez réessayer.'
+            )
+          ).not.toBeInTheDocument()
+        })
+      })
+
       describe('quand une partie des actions n’est pas qualifiée', () => {
         beforeEach(async () => {
           ;(qualifierActions as jest.Mock).mockResolvedValue({

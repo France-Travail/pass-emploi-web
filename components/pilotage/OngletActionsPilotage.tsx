@@ -172,7 +172,7 @@ export default function OngletActionsPilotage({
       router.refresh()
     } catch {
       setErreur(
-        (erreurCourante) => erreurCourante ?? LIBELLE_ERREUR_QUALIFICATION
+        (erreurCourante) => erreurCourante ?? LIBELLE_ERREUR_CHARGEMENT_ACTIONS
       )
     }
   }
