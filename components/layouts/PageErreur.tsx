@@ -25,12 +25,10 @@ export default function PageErreur({
   return (
     <ErrorPageLayout title={titre} ariaLabelledBy='titre-page-erreur'>
       <IllustrationComponent
-        name={
-          tropDeRequetes ? IllustrationName.Sablier : IllustrationName.Error
-        }
+        name={IllustrationName.Error}
         aria-hidden={true}
         focusable={false}
-        className='mx-auto w-[180px] h-[180px] fill-primary [--secondary-fill:var(--color-primary-lighten)]'
+        className='mx-auto w-[180px] h-[180px]'
       />
       <h1
         id='titre-page-erreur'
