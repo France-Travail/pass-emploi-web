@@ -1,4 +1,3 @@
-import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
 
 import {
@@ -31,6 +30,7 @@ interface OngletActionsPilotageProps {
     actions: ActionPilotage[]
     metadonnees: MetadonneesPagination
   }>
+  onActionsQualifiees: (nombreActionsQualifiees: number) => void
   onLienExterne: (label: string) => void
 }
 
@@ -39,9 +39,9 @@ export default function OngletActionsPilotage({
   actionsInitiales,
   metadonneesInitiales,
   getActions,
+  onActionsQualifiees,
   onLienExterne,
 }: OngletActionsPilotageProps) {
-  const router = useRouter()
   const [_, setAlerte] = useAlerte()
   const [actions, setActions] = useState<ActionPilotage[]>(actionsInitiales)
   const [metadonnees, setMetadonnees] =
@@ -143,6 +143,9 @@ export default function OngletActionsPilotage({
         actionsPayload,
         qualificationSNP
       )
+      onActionsQualifiees(
+        actionsSelectionnees.length - idsActionsEnErreur.length
+      )
 
       if (idsActionsEnErreur.length) {
         setIdsActionsEnErreur(idsActionsEnErreur)
@@ -169,7 +172,6 @@ export default function OngletActionsPilotage({
 
     try {
       await rafraichirActions({ page, tri, filtres })
-      router.refresh()
     } catch {
       setErreur(
         (erreurCourante) => erreurCourante ?? LIBELLE_ERREUR_CHARGEMENT_ACTIONS

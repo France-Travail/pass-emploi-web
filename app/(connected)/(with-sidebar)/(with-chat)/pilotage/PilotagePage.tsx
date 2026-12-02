@@ -90,10 +90,12 @@ function PilotagePage({
 
   const [currentTab, setCurrentTab] = useState<Onglet>(onglet)
 
-  const [actionsRechargees, setActionsRechargees] = useState<
+  const [actionsAQualifier, setActionsAQualifier] = useState<
     ActionsAQualifier | undefined
-  >()
-  const actionsAQualifier = actions ?? actionsRechargees
+  >(actions)
+  const [totalActionsAQualifier, setTotalActionsAQualifier] = useState<number>(
+    actions?.metadonnees.nombreTotal ?? 0
+  )
 
   const totalAnimationsCollectives = rdvsEtAnimationsCollectivesInitiaux
     ? calculeNombreAC(rdvsEtAnimationsCollectivesInitiaux.donnees)
@@ -144,10 +146,15 @@ function PilotagePage({
         page: 1,
         tri: 'REALISATION_CHRONOLOGIQUE',
       })
-      setActionsRechargees({ donnees, metadonnees })
+      setActionsAQualifier({ donnees, metadonnees })
+      setTotalActionsAQualifier(metadonnees.nombreTotal)
     } catch {
       // L'encart d'erreur reste affiché : la conseillère peut réessayer.
     }
+  }
+
+  function decompterActionsQualifiees(nombreActionsQualifiees: number) {
+    setTotalActionsAQualifier((total) => total - nombreActionsQualifiees)
   }
 
   async function chargerRdvsEtAC(page: number): Promise<{
@@ -238,9 +245,7 @@ function PilotagePage({
             )}
             {actionsAQualifier && (
               <dd className='mt-2 rounded-base px-3 py-2 bg-primary-lighten text-primary-darken'>
-                <div className='text-xl-bold'>
-                  {actionsAQualifier.metadonnees.nombreTotal}
-                </div>
+                <div className='text-xl-bold'>{totalActionsAQualifier}</div>
                 <span className='text-base-bold'> À qualifier</span>
               </dd>
             )}
@@ -354,6 +359,7 @@ function PilotagePage({
               actionsInitiales={actionsAQualifier.donnees}
               metadonneesInitiales={actionsAQualifier.metadonnees}
               getActions={chargerActions}
+              onActionsQualifiees={decompterActionsQualifiees}
               onLienExterne={setTrackingLabel}
             />
           )}
