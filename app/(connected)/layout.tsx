@@ -5,7 +5,6 @@ import React, { ReactNode } from 'react'
 
 import A11yPageTitle from 'components/A11yPageTitle'
 import { MODAL_ROOT_ID } from 'components/globals'
-import AlerteTropDeRequetes from 'components/layouts/AlerteTropDeRequetes'
 import LiensEvitement from 'components/LiensEvitement'
 import { titreSite } from 'components/TitrePage'
 import { BeneficiaireFromListe } from 'interfaces/beneficiaire'
@@ -96,7 +95,6 @@ export default async function LayoutWhenConnected({
         {children}
       </AppContextProviders>
 
-      <AlerteTropDeRequetes />
       <div id={MODAL_ROOT_ID} />
     </>
   )

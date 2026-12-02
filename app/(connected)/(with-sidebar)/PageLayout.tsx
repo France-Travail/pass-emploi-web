@@ -4,6 +4,7 @@ import { ReactNode, useState } from 'react'
 
 import layout from 'app/(connected)/(with-sidebar)/PageLayout.module.css'
 import AlerteDisplayer from 'components/layouts/AlerteDisplayer'
+import AlerteTropDeRequetes from 'components/layouts/AlerteTropDeRequetes'
 import Footer from 'components/layouts/Footer'
 import Header from 'components/layouts/Header'
 import { useConseiller } from 'utils/conseiller/conseillerContext'
@@ -38,6 +39,7 @@ export default function PageLayout({
             fullWidth ? layout.content_fullWidth : layout.content_centered
           }`}
         >
+          <AlerteTropDeRequetes />
           <AlerteDisplayer />
           {children}
         </main>
