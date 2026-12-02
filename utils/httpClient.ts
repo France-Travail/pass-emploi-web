@@ -39,6 +39,13 @@ export class UnexpectedError implements Error {
   constructor(readonly message: string) {}
 }
 
+// Refus qui passera en réessayant : rate limit, erreur serveur ou réseau.
+export function estUnRefusTemporaire(erreur: unknown): boolean {
+  if (erreur instanceof ApiError)
+    return erreur.statusCode === 429 || erreur.statusCode >= 500
+  return erreur instanceof UnexpectedError
+}
+
 export interface FetchOptions {
   // Sur 401, déconnecte le conseiller (redirection federated-logout). true par défaut.
   // Passer false quand le 401 peut venir d'une ressource tierce (ex : token France

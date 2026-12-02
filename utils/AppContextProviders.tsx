@@ -2,7 +2,7 @@
 
 import { apm } from '@elastic/apm-rum'
 import { ThemeProvider } from 'next-themes'
-import React, { ReactNode } from 'react'
+import React, { ReactNode, useState } from 'react'
 
 import ClientOnlyContainer from 'components/ClientOnlyContainer'
 import {
@@ -23,31 +23,48 @@ import {
   ConseillerProvider,
   useConseiller,
 } from 'utils/conseiller/conseillerContext'
+import { TropDeRequetesError } from 'utils/httpClient'
 import { MobileViewportProvider } from 'utils/mobileViewportContext'
 import { PortefeuilleProvider } from 'utils/portefeuilleContext'
+
+export type ChargementImpossible = {
+  tropDeRequetes: boolean
+  delaiSecondes?: number
+}
 
 export default function AppContextProviders({
   conseiller,
   portefeuille,
+  chargementImpossible,
   children,
 }: {
-  conseiller: Conseiller
-  portefeuille: BeneficiaireFromListe[]
+  conseiller?: Conseiller
+  portefeuille?: BeneficiaireFromListe[]
+  chargementImpossible?: ChargementImpossible
   children: ReactNode
 }) {
-  const portefeuilleTrie = portefeuille
+  // Les providers ne lisent leur valeur qu'au montage. Quand le layout est rafraîchi
+  // (bouton Réessayer) sans pouvoir recharger le conseiller, on garde donc celui déjà
+  // affiché, avec le menu. Sans conseiller déjà chargé (premier affichage), on échoue.
+  const [chargementInitial] = useState(
+    conseiller && portefeuille ? { conseiller, portefeuille } : undefined
+  )
+  if (!chargementInitial) throw erreurDeChargement(chargementImpossible)
+
+  const conseillerAffiche = conseiller ?? chargementInitial.conseiller
+  const portefeuilleTrie = (portefeuille ?? chargementInitial.portefeuille)
     .map(extractBeneficiaireWithActivity)
     .sort(compareBeneficiairesByNom)
 
   apm.setUserContext({
-    id: conseiller.id,
-    username: `${conseiller.firstName} ${conseiller.lastName}`,
-    email: conseiller.email,
+    id: conseillerAffiche.id,
+    username: `${conseillerAffiche.firstName} ${conseillerAffiche.lastName}`,
+    email: conseillerAffiche.email,
   })
 
   return (
     <MobileViewportProvider>
-      <ConseillerProvider conseiller={conseiller}>
+      <ConseillerProvider conseiller={conseillerAffiche}>
         <PortefeuilleProvider portefeuille={portefeuilleTrie}>
           <ActualitesProvider>
             <ChatCredentialsProvider>
@@ -70,6 +87,14 @@ export default function AppContextProviders({
       </ConseillerProvider>
     </MobileViewportProvider>
   )
+}
+
+function erreurDeChargement(
+  chargementImpossible: ChargementImpossible | undefined
+): Error {
+  if (chargementImpossible?.tropDeRequetes)
+    return new TropDeRequetesError(chargementImpossible.delaiSecondes)
+  return new Error('Chargement de l’espace conseiller impossible')
 }
 
 // Lit le conseiller du contexte : l'habillage suit un changement de dispositif sans rechargement.

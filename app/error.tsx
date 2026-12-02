@@ -7,5 +7,10 @@ import PageErreur from 'components/layouts/PageErreur'
 export default function Erreur(
   props: Readonly<{ error: unknown; retry: () => void }>
 ) {
-  return <PageErreur {...props} />
+  // body est en position fixed : sans largeur explicite, la page se colle à gauche.
+  return (
+    <div className='w-screen'>
+      <PageErreur {...props} />
+    </div>
+  )
 }

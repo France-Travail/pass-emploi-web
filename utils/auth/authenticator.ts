@@ -14,7 +14,7 @@ import {
   RefreshAccessTokenError,
   RefreshTemporairementImpossible,
 } from 'utils/auth/erreursRefresh'
-import { ApiError, fetchJson, UnexpectedError } from 'utils/httpClient'
+import { estUnRefusTemporaire, fetchJson } from 'utils/httpClient'
 import { toEcsError } from 'utils/monitoring/ecsHelpers'
 import { rootLogger } from 'utils/monitoring/logger'
 
@@ -151,12 +151,6 @@ async function refreshAccessToken(jwt: HydratedJWT): Promise<HydratedJWT> {
         : RefreshAccessTokenError,
     }
   }
-}
-
-function estUnRefusTemporaire(error: unknown): boolean {
-  if (error instanceof ApiError)
-    return error.statusCode === 429 || error.statusCode >= 500
-  return error instanceof UnexpectedError
 }
 
 // Cible : le claim `userProfile` ; repli sur `userStructure` (legacy).
