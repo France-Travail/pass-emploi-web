@@ -12,6 +12,7 @@ type EmptyStateButtonProps = {
   onClick: () => Promise<void>
   label: string
   iconName?: IconName
+  isLoading?: boolean
 }
 
 type EmptyStateProps = {
@@ -91,7 +92,10 @@ export default function EmptyState({
 
       {hasBouton(props) && (
         <div className='flex justify-center gap-4 mt-8'>
-          <Button onClick={props.bouton.onClick}>
+          <Button
+            onClick={props.bouton.onClick}
+            isLoading={props.bouton.isLoading}
+          >
             {props.bouton.iconName && (
               <IconComponent
                 name={props.bouton.iconName}

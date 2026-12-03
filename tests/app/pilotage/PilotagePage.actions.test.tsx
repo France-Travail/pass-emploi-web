@@ -493,6 +493,20 @@ describe('PilotagePage client side - Actions', () => {
             )
           })
 
+          it('décompte l’action qualifiée du résumé des activités', async () => {
+            //When
+            await userEvent.click(
+              screen.getByRole('button', {
+                name: 'Qualifier et envoyer à i-milo',
+              })
+            )
+
+            //Then
+            expect(getByDescriptionTerm('Les actions')).toHaveTextContent(
+              '24 À qualifier'
+            )
+          })
+
           it('affiche un chargement sur les boutons pendant la qualification', async () => {
             // Given
             let terminerQualification: () => void = () => {}
@@ -677,6 +691,12 @@ describe('PilotagePage client side - Actions', () => {
           ).toBeInTheDocument()
         })
 
+        it('ne décompte rien du résumé des activités', () => {
+          expect(getByDescriptionTerm('Les actions')).toHaveTextContent(
+            '25 À qualifier'
+          )
+        })
+
         it('rafraîchit les actions pour afficher celles qui ont été qualifiées', async () => {
           expect(getActionsAQualifierClientSide).toHaveBeenCalledWith(
             'id-conseiller-1',
@@ -719,7 +739,7 @@ describe('PilotagePage client side - Actions', () => {
       })
 
       describe('quand la qualification réussit mais que le rechargement des actions échoue', () => {
-        it('affiche l’échec du chargement, pas celui de la qualification', async () => {
+        beforeEach(async () => {
           // Given
           ;(qualifierActions as jest.Mock).mockResolvedValue({
             idsActionsEnErreur: [],
@@ -744,7 +764,9 @@ describe('PilotagePage client side - Actions', () => {
               name: 'Qualifier et envoyer à i-milo',
             })
           )
+        })
 
+        it('affiche l’échec du chargement, pas celui de la qualification', () => {
           // Then
           expect(
             screen.getByText(
@@ -756,6 +778,13 @@ describe('PilotagePage client side - Actions', () => {
               'Suite à un problème inconnu la qualification a échoué. Vous pouvez réessayer.'
             )
           ).not.toBeInTheDocument()
+        })
+
+        it('décompte quand même l’action qualifiée du résumé des activités', () => {
+          // Then
+          expect(getByDescriptionTerm('Les actions')).toHaveTextContent(
+            '24 À qualifier'
+          )
         })
       })
 
@@ -788,6 +817,12 @@ describe('PilotagePage client side - Actions', () => {
             screen.getByRole('button', {
               name: 'Qualifier et envoyer à i-milo',
             })
+          )
+        })
+
+        it('ne décompte que l’action qualifiée du résumé des activités', () => {
+          expect(getByDescriptionTerm('Les actions')).toHaveTextContent(
+            '24 À qualifier'
           )
         })
 
@@ -1033,6 +1068,26 @@ describe('PilotagePage client side - Actions', () => {
       expect(getByDescriptionTerm('Les actions')).toHaveTextContent(
         '5 À qualifier'
       )
+    })
+
+    it('signale l’échec quand le nouvel essai échoue aussi', async () => {
+      // Given
+      ;(getActionsAQualifierClientSide as jest.Mock).mockRejectedValue(
+        new ApiError(500, 'internal server error')
+      )
+
+      // When
+      await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+
+      // Then
+      expect(
+        screen.getByRole('alert', {
+          name: 'Le chargement des actions a échoué. Vous pouvez réessayer.',
+        })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('La récupération des actions à qualifier a échoué.')
+      ).toBeInTheDocument()
     })
   })
 
