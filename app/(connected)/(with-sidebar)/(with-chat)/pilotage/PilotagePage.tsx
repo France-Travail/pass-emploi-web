@@ -5,18 +5,23 @@ import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
+import { LIBELLE_ERREUR_CHARGEMENT_ACTIONS } from 'components/action/libellesQualification'
 import EmptyState from 'components/EmptyState'
 import IconComponent, { IconName } from 'components/ui/IconComponent'
 import { IllustrationName } from 'components/ui/IllustrationComponent'
 import Tab from 'components/ui/Navigation/Tab'
 import TabList from 'components/ui/Navigation/TabList'
+import FailureAlert from 'components/ui/Notifications/FailureAlert'
 import { ActionPilotage, SituationNonProfessionnelle } from 'interfaces/action'
 import { peutAccederAuxSessions } from 'interfaces/conseiller'
 import {
   RdvEtAnimationCollectivePilotage,
   isCodeTypeAnimationCollective,
 } from 'interfaces/evenement'
-import { TriActionsAQualifier } from 'services/actions.service'
+import {
+  TRI_ACTIONS_A_QUALIFIER_PAR_DEFAUT,
+  TriActionsAQualifier,
+} from 'services/actions.service'
 import { getRdvsEtAnimationsCollectivesACloreClientSide } from 'services/evenements.service'
 import { getMissionsLocalesClientSide } from 'services/referentiel.service'
 import { SessionsAClore } from 'services/sessions.service'
@@ -96,6 +101,10 @@ function PilotagePage({
   const [totalActionsAQualifier, setTotalActionsAQualifier] = useState<number>(
     actions?.metadonnees.nombreTotal ?? 0
   )
+  const [rechargementActionsEnCours, setRechargementActionsEnCours] =
+    useState(false)
+  const [echecRechargementActions, setEchecRechargementActions] =
+    useState(false)
 
   const totalAnimationsCollectives = rdvsEtAnimationsCollectivesInitiaux
     ? calculeNombreAC(rdvsEtAnimationsCollectivesInitiaux.donnees)
@@ -141,15 +150,19 @@ function PilotagePage({
   }
 
   async function rechargerActions() {
+    setRechargementActionsEnCours(true)
+    setEchecRechargementActions(false)
     try {
       const { actions: donnees, metadonnees } = await chargerActions({
         page: 1,
-        tri: 'REALISATION_CHRONOLOGIQUE',
+        tri: TRI_ACTIONS_A_QUALIFIER_PAR_DEFAUT,
       })
       setActionsAQualifier({ donnees, metadonnees })
       setTotalActionsAQualifier(metadonnees.nombreTotal)
     } catch {
-      // L'encart d'erreur reste affiché : la conseillère peut réessayer.
+      setEchecRechargementActions(true)
+    } finally {
+      setRechargementActionsEnCours(false)
     }
   }
 
@@ -345,12 +358,24 @@ function PilotagePage({
           className='mt-6 pb-8 border-b border-primary-lighten'
         >
           {!actionsAQualifier && (
-            <EmptyState
-              illustrationName={IllustrationName.Maintenance}
-              titre='La récupération des actions à qualifier a échoué.'
-              sousTitre='Vous pouvez réessayer.'
-              bouton={{ onClick: rechargerActions, label: 'Réessayer' }}
-            />
+            <>
+              {echecRechargementActions && (
+                <FailureAlert
+                  label={LIBELLE_ERREUR_CHARGEMENT_ACTIONS}
+                  onAcknowledge={() => setEchecRechargementActions(false)}
+                />
+              )}
+              <EmptyState
+                illustrationName={IllustrationName.Maintenance}
+                titre='La récupération des actions à qualifier a échoué.'
+                sousTitre='Vous pouvez réessayer.'
+                bouton={{
+                  onClick: rechargerActions,
+                  label: 'Réessayer',
+                  isLoading: rechargementActionsEnCours,
+                }}
+              />
+            </>
           )}
 
           {actionsAQualifier && (

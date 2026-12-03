@@ -1069,6 +1069,26 @@ describe('PilotagePage client side - Actions', () => {
         '5 À qualifier'
       )
     })
+
+    it('signale l’échec quand le nouvel essai échoue aussi', async () => {
+      // Given
+      ;(getActionsAQualifierClientSide as jest.Mock).mockRejectedValue(
+        new ApiError(500, 'internal server error')
+      )
+
+      // When
+      await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+
+      // Then
+      expect(
+        screen.getByRole('alert', {
+          name: 'Le chargement des actions a échoué. Vous pouvez réessayer.',
+        })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('La récupération des actions à qualifier a échoué.')
+      ).toBeInTheDocument()
+    })
   })
 
   describe("quand le conseiller n'a pas d'action à qualifier", () => {

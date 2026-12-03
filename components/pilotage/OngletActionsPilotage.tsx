@@ -13,7 +13,10 @@ import Pagination from 'components/ui/Table/Pagination'
 import { ActionPilotage, SituationNonProfessionnelle } from 'interfaces/action'
 import { CODE_QUALIFICATION_NON_SNP } from 'interfaces/json/action'
 import { AlerteParam } from 'referentiel/alerteParam'
-import { TriActionsAQualifier } from 'services/actions.service'
+import {
+  TRI_ACTIONS_A_QUALIFIER_PAR_DEFAUT,
+  TriActionsAQualifier,
+} from 'services/actions.service'
 import { MetadonneesPagination } from 'types/pagination'
 import { useAlerte } from 'utils/alerteContext'
 import { ApiError } from 'utils/httpClient'
@@ -49,7 +52,7 @@ export default function OngletActionsPilotage({
 
   const [page, setPage] = useState<number>(1)
   const [tri, setTri] = useState<TriActionsAQualifier>(
-    'REALISATION_CHRONOLOGIQUE'
+    TRI_ACTIONS_A_QUALIFIER_PAR_DEFAUT
   )
   const [filtres, setFiltres] = useState<string[]>([])
   const [erreur, setErreur] = useState<string | undefined>()
