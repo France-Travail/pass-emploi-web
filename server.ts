@@ -8,7 +8,7 @@ import pinoHttp from 'pino-http'
 
 import 'next-logger'
 
-import { pinoSerializers } from './utils/monitoring/ecsHelpers'
+import { pinoHttpSerializers } from './utils/monitoring/pinoHttpSerializers'
 import { rootLogger } from './utils/monitoring/logger'
 import { requestContext } from './utils/monitoring/requestContext'
 
@@ -34,7 +34,7 @@ const pinoMiddleware = pinoHttp({
       req.url === '/api/health' ||
       Boolean(req.url?.startsWith('/_next/static/')),
   },
-  serializers: pinoSerializers,
+  serializers: pinoHttpSerializers,
   customSuccessObject: (_req, res, val) => ({
     ...val,
     event: {
