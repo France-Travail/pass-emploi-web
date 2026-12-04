@@ -149,20 +149,10 @@ function deepMerge(
 
 // ── resolveClientIp ──────────────────────────────────────────────────────────
 
-function readIpClientDepuisForwarded(): boolean {
-  const value = process.env.IP_CLIENT_DEPUIS_FORWARDED
-  return value === 'true'
-}
-
 export function resolveClientIp(
-  useForwarded: boolean,
   headers: Record<string, string | string[] | undefined>,
   socketAddress: string
 ): string {
-  if (!useForwarded) {
-    return (headers['x-real-ip'] as string) || socketAddress
-  }
-
   const forwarded = headers['forwarded'] as string | undefined
   if (forwarded) {
     const ip = extractFirstForwardedFor(forwarded)
@@ -223,14 +213,13 @@ function extractFirstForwardedFor(forwarded: string): string | null {
 
 export const pinoSerializers = {
   req(req: any) {
-    const useForwarded = readIpClientDepuisForwarded()
     const headers = req.headers || {}
     const socketAddress = req.remoteAddress || ''
 
     return {
       method: req.method,
       url: req.url,
-      client_ip: resolveClientIp(useForwarded, headers, socketAddress),
+      client_ip: resolveClientIp(headers, socketAddress),
     }
   },
 
