@@ -8,8 +8,8 @@ import pinoHttp from 'pino-http'
 
 import 'next-logger'
 
-import { pinoHttpSerializers } from './utils/monitoring/pinoHttpSerializers'
 import { rootLogger } from './utils/monitoring/logger'
+import { pinoHttpSerializers } from './utils/monitoring/pinoHttpSerializers'
 import { requestContext } from './utils/monitoring/requestContext'
 
 const dev = process.env.NODE_ENV !== 'production'
