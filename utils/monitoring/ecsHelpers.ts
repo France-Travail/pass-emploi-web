@@ -1,3 +1,5 @@
+import { isIP } from 'net'
+
 // Pas d'import depuis utils/httpClient — on utilise du duck typing pour éviter
 // la dépendance circulaire (httpClient.ts importera ecsHelpers.ts dans la PR 2).
 
@@ -145,14 +147,90 @@ function deepMerge(
   return result
 }
 
+// ── resolveClientIp ──────────────────────────────────────────────────────────
+
+function readIpClientDepuisForwarded(): boolean {
+  const value = process.env.IP_CLIENT_DEPUIS_FORWARDED
+  return value === 'true'
+}
+
+export function resolveClientIp(
+  useForwarded: boolean,
+  headers: Record<string, string | string[] | undefined>,
+  socketAddress: string
+): string {
+  if (!useForwarded) {
+    return (headers['x-real-ip'] as string) || socketAddress
+  }
+
+  const forwarded = headers['forwarded'] as string | undefined
+  if (forwarded) {
+    const ip = extractFirstForwardedFor(forwarded)
+    if (ip && isIP(ip)) {
+      return ip
+    }
+  }
+
+  return (headers['x-real-ip'] as string) || socketAddress
+}
+
+function extractFirstForwardedFor(forwarded: string): string | null {
+  const entries = forwarded.split(',')
+  if (entries.length === 0) return null
+
+  const firstEntry = entries[0].trim()
+  const params = firstEntry.split(';')
+
+  for (const param of params) {
+    const trimmed = param.trim()
+    const eqIndex = trimmed.indexOf('=')
+    if (eqIndex === -1) continue
+
+    const name = trimmed.slice(0, eqIndex).trim().toLowerCase()
+    if (name !== 'for') continue
+
+    let value = trimmed.slice(eqIndex + 1).trim()
+    if (!value) return null
+
+    if (value.startsWith('"') && value.endsWith('"')) {
+      value = value.slice(1, -1)
+    }
+
+    if (value === 'unknown' || value.startsWith('_')) {
+      return null
+    }
+
+    if (value.startsWith('[') && value.includes(']')) {
+      const closeIndex = value.indexOf(']')
+      return value.slice(1, closeIndex)
+    }
+
+    const colonIndex = value.lastIndexOf(':')
+    if (colonIndex !== -1 && !value.includes('[')) {
+      const beforeColon = value.slice(0, colonIndex)
+      if (beforeColon.split('.').length === 4) {
+        return beforeColon
+      }
+    }
+
+    return value
+  }
+
+  return null
+}
+
 // ── pinoSerializers ──────────────────────────────────────────────────────────
 
 export const pinoSerializers = {
   req(req: any) {
+    const useForwarded = readIpClientDepuisForwarded()
+    const headers = req.headers || {}
+    const socketAddress = req.remoteAddress || ''
+
     return {
       method: req.method,
       url: req.url,
-      remoteAddress: req.remoteAddress,
+      client_ip: resolveClientIp(useForwarded, headers, socketAddress),
     }
   },
 

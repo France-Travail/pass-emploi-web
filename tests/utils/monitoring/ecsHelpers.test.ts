@@ -188,18 +188,139 @@ describe('mixinMergeStrategy', () => {
   })
 })
 
+describe('resolveClientIp', () => {
+  const { resolveClientIp } = require('utils/monitoring/ecsHelpers')
+
+  describe('variable absente ou fausse', () => {
+    it('retourne x-real-ip même si Forwarded est présent', () => {
+      const headers = {
+        forwarded: 'for=6.6.6.6',
+        'x-real-ip': '86.195.150.131',
+      }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(false, headers, socketAddress)).toBe(
+        '86.195.150.131'
+      )
+    })
+
+    it('retourne l'adresse de la socket si x-real-ip est absent', () => {
+      const headers = { forwarded: 'for=6.6.6.6' }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(false, headers, socketAddress)).toBe('10.0.0.1')
+    })
+  })
+
+  describe('variable vraie', () => {
+    it('retourne la première entrée for= de Forwarded', () => {
+      const headers = {
+        forwarded: 'for=86.195.150.131',
+        'x-real-ip': '95.111.137.7',
+      }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe(
+        '86.195.150.131'
+      )
+    })
+
+    it('retourne l'IP même avec d'autres paramètres dans Forwarded', () => {
+      const headers = { forwarded: 'For=86.195.150.131;proto=https' }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe(
+        '86.195.150.131'
+      )
+    })
+
+    it('retourne la première entrée quand plusieurs for= sont présents', () => {
+      const headers = { forwarded: 'for=1.1.1.1, for=2.2.2.2' }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe('1.1.1.1')
+    })
+
+    it('extrait l'IPv6 entre crochets sans port', () => {
+      const headers = { forwarded: 'for="[2001:db8::1]"' }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe('2001:db8::1')
+    })
+
+    it('extrait l'IPv6 entre crochets avec port', () => {
+      const headers = { forwarded: 'for="[2001:db8::1]:4711"' }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe('2001:db8::1')
+    })
+
+    it('extrait l'IPv4 avec port', () => {
+      const headers = { forwarded: 'for="1.2.3.4:80"' }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe('1.2.3.4')
+    })
+
+    it('replie sur x-real-ip si Forwarded est absent', () => {
+      const headers = { 'x-real-ip': '86.195.150.131' }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe(
+        '86.195.150.131'
+      )
+    })
+
+    it('replie sur x-real-ip si for=unknown', () => {
+      const headers = {
+        forwarded: 'for=unknown',
+        'x-real-ip': '86.195.150.131',
+      }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe(
+        '86.195.150.131'
+      )
+    })
+
+    it('replie sur x-real-ip si for= contient un identifiant obfusqué', () => {
+      const headers = { forwarded: 'for=_cache', 'x-real-ip': '86.195.150.131' }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe(
+        '86.195.150.131'
+      )
+    })
+
+    it('replie sur x-real-ip si for= est vide', () => {
+      const headers = { forwarded: 'for=', 'x-real-ip': '86.195.150.131' }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe(
+        '86.195.150.131'
+      )
+    })
+
+    it('replie sur x-real-ip si for= contient une valeur invalide', () => {
+      const headers = {
+        forwarded: 'for=not-an-ip',
+        'x-real-ip': '86.195.150.131',
+      }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe(
+        '86.195.150.131'
+      )
+    })
+
+    it('replie sur socket si x-real-ip est aussi absent', () => {
+      const headers = { forwarded: 'for=unknown' }
+      const socketAddress = '10.0.0.1'
+      expect(resolveClientIp(true, headers, socketAddress)).toBe('10.0.0.1')
+    })
+  })
+})
+
 describe('pinoSerializers', () => {
-  it('sérialise req avec method, url, remoteAddress', () => {
+  it('sérialise req avec method, url, client_ip', () => {
     const req = {
       method: 'GET',
       url: '/jeunes',
-      remoteAddress: '127.0.0.1',
+      headers: { 'x-real-ip': '86.195.150.131' },
+      remoteAddress: '10.0.0.1',
       extra: 'ignored',
     }
     expect(pinoSerializers.req(req)).toEqual({
       method: 'GET',
       url: '/jeunes',
-      remoteAddress: '127.0.0.1',
+      client_ip: '86.195.150.131',
     })
   })
 
