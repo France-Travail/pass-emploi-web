@@ -181,19 +181,24 @@ export async function getDossierJeune(
   return dossier
 }
 
+export type OptionsCreationCompteJeuneMilo = {
+  surcharge?: boolean
+  confirmerRattachement?: boolean
+}
+
 export async function createCompteJeuneMilo(
   newJeune: BeneficiaireMiloFormData,
-  options?: { surcharge?: boolean }
+  options?: OptionsCreationCompteJeuneMilo
 ): Promise<IdentiteBeneficiaire> {
   const session = await getSession()
-  const surcharge = options?.surcharge
 
   const { content } = await apiPost<IdentiteBeneficiaire>(
     `/conseillers/milo/jeunes`,
     {
       ...newJeune,
       idConseiller: session!.user.id,
-      surcharge,
+      surcharge: options?.surcharge,
+      confirmerRattachement: options?.confirmerRattachement,
     },
     session!.accessToken
   )

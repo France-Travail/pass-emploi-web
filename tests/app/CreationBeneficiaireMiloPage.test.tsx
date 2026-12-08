@@ -321,7 +321,7 @@ describe('CreationBeneficiaireMiloPage client side', () => {
           dispositif: 'PACEA',
           peutVoirLeCompteurDesHeures: false,
         },
-        { surcharge: false }
+        { surcharge: false, confirmerRattachement: false }
       )
 
       expect(setPortefeuille).toHaveBeenCalledWith([
@@ -412,7 +412,7 @@ describe('CreationBeneficiaireMiloPage client side', () => {
               dispositif: 'PACEA',
               peutVoirLeCompteurDesHeures: false,
             },
-            { surcharge: true }
+            { surcharge: true, confirmerRattachement: false }
           )
         })
       })
@@ -437,6 +437,208 @@ describe('CreationBeneficiaireMiloPage client side', () => {
             })
           ).not.toBeInTheDocument()
         })
+      })
+    })
+
+    describe("quand le jeune utilise déjà l'application sans conseiller", () => {
+      const formulaire = {
+        email: 'kenji-faux-mail@mail.com',
+        idDossier: '1234',
+        nom: 'GIRAC',
+        prenom: 'Kenji',
+        dispositif: 'PACEA',
+        peutVoirLeCompteurDesHeures: false,
+      }
+
+      beforeEach(async () => {
+        // Given
+        await userEvent.click(screen.getByRole('radio', { name: /PACEA/ }))
+        ;(createCompteJeuneMilo as jest.Mock).mockRejectedValueOnce(
+          new ApiError(
+            409,
+            "Ce jeune utilise déjà l'application sans conseiller. Confirmer le rattachement lui associera son compte.",
+            {
+              code: 'JEUNE_SANS_CONSEILLER_A_RATTACHER',
+              prenom: 'Kenji',
+              nom: 'Girac',
+            }
+          )
+        )
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Créer le compte' })
+        )
+      })
+
+      it('demande de confirmer le rattachement en nommant le jeune', () => {
+        // Then
+        expect(createCompteJeuneMilo).toHaveBeenCalledTimes(1)
+        expect(
+          screen.getByText(
+            'Kenji Girac utilise déjà l’application sans conseiller'
+          )
+        ).toBeInTheDocument()
+        expect(
+          screen.getByText(
+            'Vérifiez son adresse e-mail avec lui avant de confirmer : kenji-faux-mail@mail.com'
+          )
+        ).toBeInTheDocument()
+        expect(
+          screen.getByText(
+            'Si l’adresse est erronée, annulez, corrigez-la sur son profil i-milo puis saisissez à nouveau son numéro de dossier.'
+          )
+        ).toBeInTheDocument()
+      })
+
+      it("rattache le jeune au portefeuille et affiche l'alerte de rattachement à la confirmation", async () => {
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Confirmer le rattachement' })
+        )
+
+        // Then
+        expect(createCompteJeuneMilo).toHaveBeenLastCalledWith(formulaire, {
+          surcharge: false,
+          confirmerRattachement: true,
+        })
+        expect(setPortefeuille).toHaveBeenCalledWith([
+          ...portefeuille,
+          {
+            ...uneBaseBeneficiaire(),
+            creationDate: now.toISO(),
+            estAArchiver: false,
+            idPartenaire: dossier.id,
+            email: 'kenji-faux-mail@mail.com',
+          },
+        ])
+        expect(setAlerte).toHaveBeenCalledWith(
+          'rattachementBeneficiaire',
+          'id-beneficiaire-1'
+        )
+        expect(push).toHaveBeenCalledWith('/mes-jeunes')
+      })
+
+      it('garde la confirmation du rattachement quand i-milo demande ensuite de lier le compte', async () => {
+        // Given
+        ;(createCompteJeuneMilo as jest.Mock).mockRejectedValueOnce(
+          new ApiError(
+            422,
+            'Un compte bénéficiaire avec l’adresse kenji-faux-mail@mail.com existe déjà dans i-milo'
+          )
+        )
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Confirmer le rattachement' })
+        )
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', {
+            name: 'Confirmer la création de compte',
+          })
+        )
+
+        // Then
+        expect(createCompteJeuneMilo).toHaveBeenLastCalledWith(formulaire, {
+          surcharge: true,
+          confirmerRattachement: true,
+        })
+        expect(setAlerte).toHaveBeenCalledWith(
+          'rattachementBeneficiaire',
+          'id-beneficiaire-1'
+        )
+      })
+
+      it("ferme la modale sans rien envoyer à l'annulation", async () => {
+        // When
+        await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+
+        // Then
+        expect(
+          screen.queryByRole('button', { name: 'Confirmer le rattachement' })
+        ).not.toBeInTheDocument()
+        expect(createCompteJeuneMilo).toHaveBeenCalledTimes(1)
+        expect(setAlerte).not.toHaveBeenCalled()
+      })
+
+      it('redemande la confirmation après un échec du rattachement', async () => {
+        // Given
+        ;(createCompteJeuneMilo as jest.Mock).mockRejectedValueOnce(
+          new ApiError(
+            400,
+            'Utilisateur déjà créé, veuillez contacter le support.'
+          )
+        )
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Confirmer le rattachement' })
+        )
+        await userEvent.click(
+          screen.getByRole('button', { name: "J'ai compris" })
+        )
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Créer le compte' })
+        )
+
+        // Then
+        expect(createCompteJeuneMilo).toHaveBeenLastCalledWith(formulaire, {
+          surcharge: false,
+          confirmerRattachement: false,
+        })
+      })
+
+      it("redemande la confirmation après l'annulation de la liaison i-milo", async () => {
+        // Given
+        ;(createCompteJeuneMilo as jest.Mock).mockRejectedValueOnce(
+          new ApiError(
+            422,
+            'Un compte bénéficiaire avec l’adresse kenji-faux-mail@mail.com existe déjà dans i-milo'
+          )
+        )
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Confirmer le rattachement' })
+        )
+        await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Créer le compte' })
+        )
+
+        // Then
+        expect(createCompteJeuneMilo).toHaveBeenLastCalledWith(formulaire, {
+          surcharge: false,
+          confirmerRattachement: false,
+        })
+      })
+    })
+
+    describe("quand l'API ne renvoie pas l'identité du jeune à rattacher", () => {
+      it('nomme le jeune avec les informations du dossier', async () => {
+        // Given
+        await userEvent.click(screen.getByRole('radio', { name: /PACEA/ }))
+        ;(createCompteJeuneMilo as jest.Mock).mockRejectedValueOnce(
+          new ApiError(
+            409,
+            "Ce jeune utilise déjà l'application sans conseiller.",
+            {
+              code: 'JEUNE_SANS_CONSEILLER_A_RATTACHER',
+            }
+          )
+        )
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Créer le compte' })
+        )
+
+        // Then
+        expect(
+          screen.getByText(
+            'Kenji GIRAC utilise déjà l’application sans conseiller'
+          )
+        ).toBeInTheDocument()
       })
     })
 

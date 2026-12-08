@@ -165,6 +165,36 @@ describe('HttpClient', () => {
       })
     })
 
+    describe("quand le corps de l'erreur porte un code métier", () => {
+      it("garde le corps de l'erreur dans l'ApiError", async () => {
+        // Given
+        const corps = {
+          code: 'JEUNE_SANS_CONSEILLER_A_RATTACHER',
+          message: "Ce jeune utilise déjà l'application sans conseiller.",
+          prenom: 'Kenji',
+          nom: 'Girac',
+        }
+        ;(fetch as jest.Mock).mockResolvedValue({
+          ok: false,
+          status: 409,
+          statusText: 'Conflict',
+          json: jest.fn(async () => corps),
+        })
+
+        // When
+        const error = await fetchJson('/api/path/whatever').catch((e) => e)
+
+        // Then
+        expect(error).toEqual(
+          new ApiError(
+            409,
+            "Ce jeune utilise déjà l'application sans conseiller.",
+            corps
+          )
+        )
+      })
+    })
+
     describe("quand le corps de l'erreur n'est pas du JSON", () => {
       it('lève une ApiError avec le statut HTTP comme message', async () => {
         // Given

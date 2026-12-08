@@ -10,6 +10,7 @@ import FormulaireRechercheDossier from 'components/jeune/FormulaireRechercheDoss
 import { DossierMilo } from 'interfaces/beneficiaire'
 import { BeneficiaireMiloFormData } from 'interfaces/json/beneficiaire'
 import { AlerteParam } from 'referentiel/alerteParam'
+import { OptionsCreationCompteJeuneMilo } from 'services/conseiller.service'
 import { useAlerte } from 'utils/alerteContext'
 import useMatomo from 'utils/analytics/useMatomo'
 import { ApiError } from 'utils/httpClient'
@@ -23,6 +24,14 @@ interface EmailExistantError {
   email?: string
   id: string | undefined
 }
+
+interface RattachementAConfirmer {
+  prenom: string
+  nom: string
+}
+
+const CODE_JEUNE_SANS_CONSEILLER_A_RATTACHER =
+  'JEUNE_SANS_CONSEILLER_A_RATTACHER'
 
 function CreationBeneficiaireMiloPage({
   fonctionnalites,
@@ -45,6 +54,11 @@ function CreationBeneficiaireMiloPage({
   const [erreurEmailExistantPortefeuille, setErreurEmailExistantPortefeuille] =
     useState<EmailExistantError | undefined>()
   const [compteBeneficiaireExisteDeja, setCompteBeneficiaireExisteDeja] =
+    useState<boolean>(false)
+  const [rattachementAConfirmer, setRattachementAConfirmer] = useState<
+    RattachementAConfirmer | undefined
+  >()
+  const [rattachementConfirme, setRattachementConfirme] =
     useState<boolean>(false)
 
   async function rechercherDossier(id: string) {
@@ -75,18 +89,23 @@ function CreationBeneficiaireMiloPage({
 
   async function creerCompteJeune(
     beneficiaireData: BeneficiaireMiloFormData,
-    options?: { surcharge?: boolean }
+    options?: OptionsCreationCompteJeuneMilo
   ) {
-    const { surcharge = false } = options ?? {}
+    const surcharge = options?.surcharge ?? false
+    const confirmerRattachement =
+      Boolean(options?.confirmerRattachement) || rattachementConfirme
 
     setErreurCreation(undefined)
     setCompteBeneficiaireExisteDeja(false)
+    setRattachementAConfirmer(undefined)
+    setRattachementConfirme(false)
 
     try {
       const { createCompteJeuneMilo } =
         await import('services/conseiller.service')
       const beneficiaireCree = await createCompteJeuneMilo(beneficiaireData, {
         surcharge,
+        confirmerRattachement,
       })
 
       setPortefeuille(
@@ -98,12 +117,32 @@ function CreationBeneficiaireMiloPage({
           email: beneficiaireData.email,
         })
       )
-      setAlerte(AlerteParam.creationBeneficiaire, beneficiaireCree.id)
+      setAlerte(
+        confirmerRattachement
+          ? AlerteParam.rattachementBeneficiaire
+          : AlerteParam.creationBeneficiaire,
+        beneficiaireCree.id
+      )
       router.push('/mes-jeunes')
       router.refresh()
     } catch (error) {
-      if (error instanceof ApiError && error.statusCode === 422) {
+      if (
+        error instanceof ApiError &&
+        error.corps?.code === CODE_JEUNE_SANS_CONSEILLER_A_RATTACHER
+      ) {
+        setRattachementAConfirmer({
+          prenom:
+            typeof error.corps.prenom === 'string'
+              ? error.corps.prenom
+              : beneficiaireData.prenom,
+          nom:
+            typeof error.corps.nom === 'string'
+              ? error.corps.nom
+              : beneficiaireData.nom,
+        })
+      } else if (error instanceof ApiError && error.statusCode === 422) {
         setCompteBeneficiaireExisteDeja(true)
+        setRattachementConfirme(confirmerRattachement)
       } else {
         setErreurCreation(
           (error as Error).message || "Une erreur inconnue s'est produite"
@@ -117,6 +156,8 @@ function CreationBeneficiaireMiloPage({
     setErreurCreation(undefined)
     setErreurEmailExistantPortefeuille(undefined)
     setCompteBeneficiaireExisteDeja(false)
+    setRattachementAConfirmer(undefined)
+    setRattachementConfirme(false)
   }
 
   useMatomo(
@@ -173,6 +214,7 @@ function CreationBeneficiaireMiloPage({
           onCreateCompte={creerCompteJeune}
           erreurMessageCreationCompte={erreurCreation}
           beneficiaireExisteDejaMilo={compteBeneficiaireExisteDeja}
+          rattachementAConfirmer={rattachementAConfirmer}
           fonctionnalites={fonctionnalites}
           onRefresh={() => rechercherDossier(dossier.id)}
           onRetour={() => {
@@ -182,6 +224,11 @@ function CreationBeneficiaireMiloPage({
           }}
           onAnnulationCreerCompte={() => {
             setCompteBeneficiaireExisteDeja(false)
+            setRattachementConfirme(false)
+            dossierBeneficiaireRef.current!.focusRetour()
+          }}
+          onAnnulationRattachement={() => {
+            setRattachementAConfirmer(undefined)
             dossierBeneficiaireRef.current!.focusRetour()
           }}
         />

@@ -566,5 +566,39 @@ describe('ConseillerApiService', () => {
       )
       expect(actual).toEqual(beneficiaire)
     })
+
+    it('transmet la confirmation du rattachement', async () => {
+      // Given
+      const accessToken = 'accessToken'
+      const beneficiaire = uneBaseBeneficiaire()
+      ;(apiPost as jest.Mock).mockResolvedValue({ content: beneficiaire })
+
+      const newJeune: BeneficiaireMiloFormData = {
+        idDossier: '1234',
+        nom: 'GIRAC',
+        prenom: 'Kenji',
+        email: 'kenji@mail.com',
+        dispositif: Dispositif.CEJ,
+        peutVoirLeCompteurDesHeures: false,
+      }
+
+      // When
+      await createCompteJeuneMilo(newJeune, {
+        surcharge: true,
+        confirmerRattachement: true,
+      })
+
+      // Then
+      expect(apiPost).toHaveBeenCalledWith(
+        '/conseillers/milo/jeunes',
+        {
+          ...newJeune,
+          idConseiller: 'id-conseiller-1',
+          surcharge: true,
+          confirmerRattachement: true,
+        },
+        accessToken
+      )
+    })
   })
 })

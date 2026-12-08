@@ -177,6 +177,34 @@ describe('AlerteDisplayer', () => {
     })
   })
 
+  describe('quand le rattachement d’un jeune est réussi', () => {
+    it("affiche l'alerte de rattachement avec l'activation du compte", async () => {
+      // Given
+      await renderWithContexts(<AlerteDisplayer />, {
+        customAlerte: {
+          value: {
+            key: AlerteParam.rattachementBeneficiaire,
+            target: 'id-beneficiaire',
+          },
+          setter: alerteSetter,
+        },
+      })
+
+      // Then
+      expect(
+        screen.getByText('Le bénéficiaire a été rattaché à votre portefeuille')
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'Il va recevoir un e-mail pour activer son compte Mission Locale. Le lien est valable 24h.'
+        )
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('link', { name: 'Voir le détail du bénéficiaire' })
+      ).toHaveAttribute('href', '/mes-jeunes/id-beneficiaire')
+    })
+  })
+
   describe('quand la création d’un jeune est réussie', () => {
     beforeEach(async () => {
       // Given

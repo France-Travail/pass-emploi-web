@@ -23,6 +23,7 @@ describe('<DossierMilo', () => {
           erreurMessageCreationCompte=''
           onCreateCompte={jest.fn()}
           onAnnulationCreerCompte={jest.fn()}
+          onAnnulationRattachement={jest.fn()}
           onRefresh={jest.fn()}
           onRetour={jest.fn()}
         />
@@ -81,6 +82,7 @@ describe('<DossierMilo', () => {
           erreurMessageCreationCompte=''
           onCreateCompte={onCreateCompte}
           onAnnulationCreerCompte={jest.fn()}
+          onAnnulationRattachement={jest.fn()}
           onRefresh={jest.fn()}
           onRetour={jest.fn()}
         />
@@ -196,6 +198,7 @@ describe('<DossierMilo', () => {
           erreurMessageCreationCompte=''
           onCreateCompte={onCreateCompte}
           onAnnulationCreerCompte={jest.fn()}
+          onAnnulationRattachement={jest.fn()}
           onRefresh={jest.fn()}
           onRetour={jest.fn()}
         />
@@ -232,6 +235,7 @@ describe('<DossierMilo', () => {
           erreurMessageCreationCompte=''
           onCreateCompte={onCreateCompte}
           onAnnulationCreerCompte={jest.fn()}
+          onAnnulationRattachement={jest.fn()}
           onRefresh={jest.fn()}
           onRetour={jest.fn()}
           fonctionnalites={fonctionnalites}
@@ -284,6 +288,7 @@ describe('<DossierMilo', () => {
           beneficiaireExisteDejaMilo={false}
           onCreateCompte={jest.fn()}
           onAnnulationCreerCompte={jest.fn()}
+          onAnnulationRattachement={jest.fn()}
           onRefresh={jest.fn()}
           onRetour={jest.fn()}
         />
