@@ -13,6 +13,8 @@ const MESSAGE_DEJA_FRANCE_TRAVAIL_1J1S =
 const MESSAGES_BENEFICIAIRE: Record<string, string> = {
   UTILISATEUR_DEJA_MILO:
     'Veuillez vous connecter en choisissant Mission Locale sur l’application 1jeune1solution ou contacter votre conseiller pour recréer le compte.',
+  UTILISATEUR_RATTACHE_MILO:
+    'Votre Mission Locale vous accompagne désormais. Activez votre compte grâce à l’e-mail reçu, puis connectez-vous en choisissant "Mission Locale". Le lien est valable 24 h : s’il a expiré, contactez votre conseiller.',
   UTILISATEUR_DEJA_PE: MESSAGE_DEJA_FRANCE_TRAVAIL_1J1S,
   UTILISATEUR_DEJA_PE_BRSA: MESSAGE_DEJA_FRANCE_TRAVAIL_PASS_EMPLOI,
   UTILISATEUR_DEJA_PE_AIJ: MESSAGE_DEJA_FRANCE_TRAVAIL_1J1S,
