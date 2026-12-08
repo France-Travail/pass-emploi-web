@@ -11,6 +11,7 @@ export enum AlerteParam {
   // Bénéficiaires
   recuperationBeneficiaires = 'recuperationBeneficiaires',
   creationBeneficiaire = 'creationBeneficiaire',
+  rattachementBeneficiaire = 'rattachementBeneficiaire',
   reaffectation = 'reaffectation',
   // Actions
   multiQualificationSNP = 'multiQualificationSNP',

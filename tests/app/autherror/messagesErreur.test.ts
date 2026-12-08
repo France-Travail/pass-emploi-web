@@ -83,6 +83,18 @@ describe('messagesErreur', () => {
       )
     })
 
+    it('invite le jeune rattaché à une Mission Locale à activer son compte', () => {
+      expect(erreurBeneficiaire('UTILISATEUR_RATTACHE_MILO')).toEqual(
+        'Votre Mission Locale vous accompagne désormais. Activez votre compte grâce à l’e-mail reçu, puis connectez-vous en choisissant "Mission Locale". Le lien est valable 24 h : s’il a expiré, contactez votre conseiller.'
+      )
+    })
+
+    it('garde le message actuel pour un jeune déjà Mission Locale', () => {
+      expect(erreurBeneficiaire('UTILISATEUR_DEJA_MILO')).toEqual(
+        'Veuillez vous connecter en choisissant Mission Locale sur l’application 1jeune1solution ou contacter votre conseiller pour recréer le compte.'
+      )
+    })
+
     it.each([
       'UTILISATEUR_DEJA_PE_BRSA',
       'UTILISATEUR_DEJA_CONSEIL_DEPT',

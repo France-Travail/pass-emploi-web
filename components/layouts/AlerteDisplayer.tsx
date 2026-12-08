@@ -102,6 +102,14 @@ const ALERTES: DictAlertes = {
       buildHref: (target?: string) => '/mes-jeunes/' + target,
     },
   },
+  rattachementBeneficiaire: {
+    title: 'Le bénéficiaire a été rattaché à votre portefeuille',
+    sub: 'Il va recevoir un e-mail pour activer son compte Mission Locale. Le lien est valable 24h.',
+    link: {
+      label: 'Voir le détail du bénéficiaire',
+      buildHref: (target?: string) => '/mes-jeunes/' + target,
+    },
+  },
   choixAgence: { title: 'Votre agence a été ajoutée à votre profil' },
   modificationAgence: {
     title: 'Votre agence de rattachement a bien été modifié',

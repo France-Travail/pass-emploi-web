@@ -16,12 +16,15 @@ import {
 
 // ── Types publics ────────────────────────────────────────────────────────────
 
+export type CorpsErreurApi = { code: string } & Record<string, unknown>
+
 export class ApiError implements Error {
   name = 'API_ERROR'
 
   constructor(
     readonly statusCode: number,
-    readonly message: string
+    readonly message: string,
+    readonly corps?: CorpsErreurApi
   ) {}
 }
 
@@ -187,7 +190,7 @@ async function handleHttpError(
   const error =
     response.status === 429
       ? new TropDeRequetesError(lireRetryAfter(response.headers))
-      : new ApiError(response.status, await lireMessage(response))
+      : await lireApiError(response)
   const level = response.status >= 500 ? 'error' : 'info'
 
   rootLogger[level](
@@ -233,12 +236,17 @@ async function deconnecter(): Promise<void> {
 }
 
 // Le corps d'une erreur n'est pas toujours du JSON (page HTML d'un proxy, réponse vide).
-async function lireMessage(response: Response): Promise<string> {
+async function lireApiError(response: Response): Promise<ApiError> {
   try {
     const json: any = await response.json()
-    return json?.message || response.statusText
+    const corps = typeof json?.code === 'string' ? json : undefined
+    return new ApiError(
+      response.status,
+      json?.message || response.statusText,
+      corps
+    )
   } catch {
-    return response.statusText
+    return new ApiError(response.status, response.statusText)
   }
 }
 
