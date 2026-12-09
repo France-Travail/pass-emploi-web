@@ -617,6 +617,30 @@ describe('EditionRdvPage client side', () => {
             })
           })
 
+          it('n’envoie ni modalité, ni adresse, ni organisme quand ces champs ont été vidés', async () => {
+            // Given
+            const inputAdresse = screen.getByRole('textbox', {
+              name: /Adresse/,
+            })
+            const inputOrganisme = screen.getByRole('textbox', {
+              name: /Organisme/,
+            })
+            await userEvent.type(inputAdresse, '12 rue Duc, Brest')
+            await userEvent.type(inputOrganisme, 'Prestataire')
+            await userEvent.clear(inputAdresse)
+            await userEvent.clear(inputOrganisme)
+            await userEvent.selectOptions(selectModalite, '')
+
+            // When
+            await userEvent.click(buttonValider)
+
+            // Then
+            const payload = (creerEvenement as jest.Mock).mock.calls[0][0]
+            expect(payload.modality).toBeUndefined()
+            expect(payload.adresse).toBeUndefined()
+            expect(payload.organisme).toBeUndefined()
+          })
+
           it('redirige vers la page précédente', async () => {
             // When
             await userEvent.click(buttonValider)

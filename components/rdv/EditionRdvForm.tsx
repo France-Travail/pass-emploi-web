@@ -529,6 +529,11 @@ export function EditionRdvForm({
     }
   }
 
+  function valeurFacultative(valeur: string | undefined): string | undefined {
+    // L’API refuse "" à la création ; en modification, "" sert à vider le champ
+    return evenement ? valeur : valeur || undefined
+  }
+
   async function handleSoumettreRdv(e: FormEvent) {
     e.preventDefault()
 
@@ -564,9 +569,9 @@ export function EditionRdvForm({
         codeTypeRendezVous.value === TYPE_EVENEMENT.Autre
           ? precisionType.value
           : undefined,
-      modality: modalite,
-      adresse,
-      organisme,
+      modality: valeurFacultative(modalite),
+      adresse: valeurFacultative(adresse),
+      organisme: valeurFacultative(organisme),
       titre: titre.value,
       comment: description.value,
       nombreMaxParticipants: nombreMaxParticipants.value,
