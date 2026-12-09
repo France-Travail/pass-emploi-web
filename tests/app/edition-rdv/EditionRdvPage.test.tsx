@@ -1275,7 +1275,7 @@ describe('EditionRdvPage client side', () => {
         // Then
         expect(
           screen.getByLabelText(
-            /Le créateur de l’événement recevra un mail pour l'informer de la modification./i
+            /Le créateur de l’événement recevra un mail pour l’informer de la modification./i
           )
         ).toBeInTheDocument()
       })

@@ -587,7 +587,7 @@ export function EditionRdvForm({
     if (conseillerIsCreator) {
       return `Intégrer cet événement à mon agenda via l’adresse e-mail suivante : ${conseiller.email}`
     } else {
-      return "Le créateur de l’événement recevra un mail pour l'informer de la modification."
+      return 'Le créateur de l’événement recevra un mail pour l’informer de la modification.'
     }
   }
 
