@@ -142,6 +142,9 @@ describe('FicheBeneficiairePage client side', () => {
       expect(
         screen.queryByRole('link', { name: 'Créer une action' })
       ).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Renvoyer l’email d’activation' })
+      ).not.toBeInTheDocument()
     })
 
     it('affiche un encart lecture seule', async () => {
@@ -886,6 +889,121 @@ describe('FicheBeneficiairePage client side', () => {
         expect(
           screen.getByText('Le dernier renvoi date de moins de 24h.')
         ).toBeInTheDocument()
+      })
+
+      it("n'affiche le bouton de renvoi que dans le bandeau", async () => {
+        // When
+        await renderFicheJeuneMilo({ lastActivity: undefined })
+
+        // Then
+        expect(
+          screen.getAllByRole('button', {
+            name: 'Renvoyer l’email d’activation',
+          })
+        ).toHaveLength(1)
+      })
+    })
+
+    describe('quand le compte du bénéficiaire est activé', () => {
+      const lastActivity = '2023-04-12T05:42:07.756Z'
+
+      beforeEach(() => {
+        localStorage.clear()
+      })
+
+      it('permet toujours de renvoyer l’email d’activation, avec une infobulle', async () => {
+        // When
+        await renderFicheJeuneMilo({ lastActivity })
+
+        // Then
+        expect(
+          screen.queryByText(
+            /Ce bénéficiaire ne s’est pas encore connecté à l’application/
+          )
+        ).not.toBeInTheDocument()
+        const renvoyerEmailButton = screen.getByRole('button', {
+          name: 'Renvoyer l’email d’activation',
+        })
+        expect(renvoyerEmailButton).toHaveAccessibleDescription(
+          'Si votre jeune n’a pas reçu l’email d’activation ou si le lien a expiré (il n’est valable que 24 h), vous pouvez le lui renvoyer, afin qu’il définisse son mot de passe.'
+        )
+        expect(screen.getByRole('tooltip', { hidden: true })).not.toBeVisible()
+      })
+
+      it('a11y', async () => {
+        // When
+        const container = await renderFicheJeuneMilo({ lastActivity })
+
+        // Then
+        let results: AxeResults
+        await act(async () => {
+          results = await axe(container)
+        })
+        expect(results!).toHaveNoViolations()
+      })
+
+      it('affiche l’infobulle au survol', async () => {
+        // Given
+        await renderFicheJeuneMilo({ lastActivity })
+
+        // When
+        await userEvent.hover(
+          screen.getByRole('button', {
+            name: 'À propos du renvoi de l’email d’activation',
+          })
+        )
+
+        // Then
+        expect(screen.getByRole('tooltip')).toBeVisible()
+      })
+
+      it('renvoie l’email d’activation', async () => {
+        // Given
+        ;(renvoyerEmailActivation as jest.Mock).mockResolvedValue(undefined)
+        const alerteSetter = jest.fn()
+        await renderFicheJeuneMilo({ lastActivity, alerteSetter })
+        const renvoyerEmailButton = screen.getByRole('button', {
+          name: 'Renvoyer l’email d’activation',
+        })
+
+        // When
+        await userEvent.click(renvoyerEmailButton)
+
+        // Then
+        expect(renvoyerEmailActivation).toHaveBeenCalledWith(
+          unConseiller().id,
+          'id-beneficiaire-1'
+        )
+        expect(alerteSetter).toHaveBeenCalledWith(
+          AlerteParam.renvoiEmailActivation
+        )
+        expect(renvoyerEmailButton).toBeDisabled()
+        expect(
+          screen.getByText('Le dernier renvoi date de moins de 24h.')
+        ).toBeInTheDocument()
+      })
+
+      it('affiche une erreur quand le renvoi échoue', async () => {
+        // Given
+        ;(renvoyerEmailActivation as jest.Mock).mockRejectedValue(
+          new Error('erreur i-milo')
+        )
+        await renderFicheJeuneMilo({ lastActivity })
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Renvoyer l’email d’activation' })
+        )
+
+        // Then
+        expect(
+          screen.getByText(
+            /Une erreur est survenue lors du renvoi d’email d’activation. Veuillez réessayer ultérieurement./
+          )
+        ).toBeInTheDocument()
+        expect(
+          screen.getByRole('button', { name: 'Renvoyer l’email d’activation' })
+        ).toBeEnabled()
       })
     })
 

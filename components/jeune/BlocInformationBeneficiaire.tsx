@@ -1,5 +1,6 @@
 import React from 'react'
 
+import BoutonRenvoiEmailActivation from 'components/jeune/BoutonRenvoiEmailActivation'
 import Button, { ButtonStyle } from 'components/ui/Button/Button'
 import IconComponent, { IconName } from 'components/ui/IconComponent'
 import { DetailBeneficiaire } from 'interfaces/beneficiaire'
@@ -16,6 +17,7 @@ interface BlocInformationBeneficiaireProps {
     onCopy: () => void
   }
   onChangementDispositif?: () => void
+  avecRenvoiEmailActivation?: boolean
 }
 
 export default function BlocInformationBeneficiaire({
@@ -23,6 +25,7 @@ export default function BlocInformationBeneficiaire({
   onHistoriqueConseillers,
   onChangementDispositif,
   identifiantPartenaire,
+  avecRenvoiEmailActivation = false,
 }: BlocInformationBeneficiaireProps) {
   const [conseiller] = useConseiller()
 
@@ -94,6 +97,10 @@ export default function BlocInformationBeneficiaire({
             />
             Changer le bénéficiaire de dispositif
           </Button>
+        )}
+
+        {avecRenvoiEmailActivation && (
+          <BoutonRenvoiEmailActivation idBeneficiaire={beneficiaire.id} />
         )}
       </div>
     </>

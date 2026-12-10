@@ -26,6 +26,7 @@ export enum AlerteParam {
   changementDispositif = 'changementDispositif',
   confirmationDispositif = 'confirmationDispositif',
   modificationIdentifiantPartenaire = 'modificationIdentifiantPartenaire',
+  renvoiEmailActivation = 'renvoiEmailActivation',
   partageOffre = 'partageOffre',
   suggestionRecherche = 'suggestionRecherche',
   modificationAtelier = 'modificationAtelier',

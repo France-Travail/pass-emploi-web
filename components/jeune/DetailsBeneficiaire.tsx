@@ -37,6 +37,7 @@ interface DetailsBeneficiaireProps {
   beneficiaire: DetailBeneficiaire
   historiqueConseillers: ConseillerHistorique[]
   withCreations: boolean
+  avecRenvoiEmailActivation?: boolean
   demarches?: { data: Demarche[] } | null
   indicateursSemaine?: IndicateursSemaine
   fonctionnalites?: string[]
@@ -48,6 +49,7 @@ export default function DetailsBeneficiaire({
   beneficiaire,
   historiqueConseillers,
   withCreations,
+  avecRenvoiEmailActivation = false,
   demarches,
   indicateursSemaine,
   onSupprimerBeneficiaire,
@@ -231,6 +233,7 @@ export default function DetailsBeneficiaire({
               onCopy: trackEventOnCopieIdentifiantPartenaire,
             }}
             onHistoriqueConseillers={() => setShowHistoriqueConseillers(true)}
+            avecRenvoiEmailActivation={avecRenvoiEmailActivation}
             onChangementDispositif={
               estMilo(conseiller.structure)
                 ? ouvrirModalChangementDispositif
