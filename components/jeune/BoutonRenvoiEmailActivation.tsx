@@ -63,13 +63,13 @@ export default function BoutonRenvoiEmailActivation({
       </div>
 
       {isDisabled && (
-        <p className='text-warning mt-2 text-s-regular'>
+        <p className='w-0 min-w-full text-warning mt-2 text-s-regular'>
           Le dernier renvoi date de moins de 24h.
         </p>
       )}
 
       {erreur && (
-        <p className='text-warning mt-2 text-s-regular'>
+        <p className='w-0 min-w-full text-warning mt-2 text-s-regular'>
           Une erreur est survenue lors du renvoi d’email d’activation. Veuillez
           réessayer ultérieurement.
         </p>
