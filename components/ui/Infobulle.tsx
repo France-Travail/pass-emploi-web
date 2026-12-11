@@ -37,13 +37,13 @@ export default function Infobulle({ id, label, children }: InfobulleProps) {
         onFocus={() => setVisible(true)}
         onBlur={() => setVisible(false)}
         onClick={() => setVisible(!visible)}
-        className='inline-flex items-center rounded-full fill-primary hover:fill-primary-darken'
+        className='inline-flex items-center rounded-full bg-white fill-primary hover:fill-primary-darken'
       >
         <IconComponent
-          name={IconName.Info}
+          name={IconName.InfoOutline}
           aria-hidden={true}
           focusable={false}
-          className='w-4 h-4'
+          className='w-5 h-5'
         />
       </button>
 
@@ -51,7 +51,7 @@ export default function Infobulle({ id, label, children }: InfobulleProps) {
         role='tooltip'
         id={id}
         hidden={!visible}
-        className='absolute left-full top-1/2 -translate-y-1/2 ml-2 z-30 w-64 bg-white rounded-base shadow-base p-4 text-s-regular text-content-color'
+        className='absolute right-0 top-full mt-2 z-30 w-64 bg-white rounded-base shadow-base p-4 text-s-regular text-content-color'
       >
         {children}
       </span>

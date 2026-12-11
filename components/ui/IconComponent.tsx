@@ -48,6 +48,7 @@ import FavoriteFillIcon from 'assets/icons/informations/favorite_fill.svg'
 import FlagIcon from 'assets/icons/informations/flag.svg'
 import HelpIcon from 'assets/icons/informations/help.svg'
 import InfoIcon from 'assets/icons/informations/info.svg'
+import InfoOutlineIcon from 'assets/icons/informations/info_outline.svg'
 import LeaderboardFillIcon from 'assets/icons/informations/leaderboard_fill.svg'
 import LeaderboardOutlineIcon from 'assets/icons/informations/leaderboard_outline.svg'
 import LocationOnIcon from 'assets/icons/informations/location_on.svg'
@@ -133,6 +134,7 @@ export enum IconName {
   Flag = 'Flag',
   Help = 'Help',
   Info = 'Info',
+  InfoOutline = 'InfoOutline',
   LastPage = 'LastPage',
   LeaderboardFill = 'LeaderboardFill',
   LeaderboardOutline = 'LeaderboardOutline',
@@ -246,6 +248,7 @@ const iconsByName: { [key in IconName]: FC<SVGProps<SVGElement>> } = {
   [IconName.SpeakerWithCircle]: SpeakerWithCircleIcon,
   [IconName.SwapVert]: SwapVertIcon,
   [IconName.Info]: InfoIcon,
+  [IconName.InfoOutline]: InfoOutlineIcon,
   [IconName.Add]: AddIcon,
   [IconName.AttachFile]: AttachFileIcon,
   [IconName.Cancel]: CancelIcon,
