@@ -118,6 +118,9 @@ const ALERTES: DictAlertes = {
   modificationIdentifiantPartenaire: {
     title: 'L’identifiant France Travail a bien été mis à jour',
   },
+  renvoiEmailActivation: {
+    title: 'L’email d’activation a été envoyé à l’adresse du bénéficiaire.',
+  },
   multiQualificationSNP: {
     title: 'Actions qualifiées en SNP !',
     sub:
