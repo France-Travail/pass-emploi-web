@@ -39,6 +39,17 @@ export type InformationBeneficiaireSession = {
   prenom?: string
 }
 
+export type ConflitInscriptionSession = {
+  jeune: { id: string; nom: string; prenom: string }
+  evenements: Array<{
+    id: string
+    titre: string
+    type: string
+    dateHeureDebut: string
+    dateHeureFin: string
+  }>
+}
+
 export const StatutBeneficiaire = {
   PRESENT: 'PRESENT',
   INSCRIT: 'INSCRIT',

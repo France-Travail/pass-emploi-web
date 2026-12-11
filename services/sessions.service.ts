@@ -1,7 +1,12 @@
 import { DateTime } from 'luxon'
 import { getSession } from 'next-auth/react'
 
-import { apiGet, apiPatch, apiPost } from 'clients/api.client'
+import {
+  apiGet,
+  apiPatch,
+  apiPatchWithResponse,
+  apiPost,
+} from 'clients/api.client'
 import {
   AnimationCollective,
   EtatVisibilite,
@@ -18,7 +23,11 @@ import {
   SessionMiloJson,
   sessionMiloJsonToAnimationCollective,
 } from 'interfaces/json/session'
-import { InformationBeneficiaireSession, Session } from 'interfaces/session'
+import {
+  ConflitInscriptionSession,
+  InformationBeneficiaireSession,
+  Session,
+} from 'interfaces/session'
 import { Periode } from 'types/dates'
 import { minutesEntreDeuxDates, toLongMonthDate } from 'utils/date'
 import { ApiError } from 'utils/httpClient'
@@ -127,20 +136,16 @@ export async function getDetailsSession(
 export async function changerInscriptionsSession(
   idSession: string,
   inscriptions?: InformationBeneficiaireSession[]
-): Promise<void> {
+): Promise<ConflitInscriptionSession[]> {
   const session = await getSession()
-  const accessToken = session!.accessToken
-  const idConseiller = session!.user.id
-  const payload = {
-    inscriptions: inscriptions ?? [],
-  }
-
-  return modifierInformationsSession(
-    idConseiller,
-    idSession,
-    payload,
-    accessToken
+  const { content } = await apiPatchWithResponse<{
+    conflits?: ConflitInscriptionSession[]
+  }>(
+    `/conseillers/milo/${session!.user.id}/sessions/${idSession}`,
+    { inscriptions: inscriptions ?? [] },
+    session!.accessToken
   )
+  return content?.conflits ?? []
 }
 
 export async function configurerSession(
@@ -229,7 +234,6 @@ async function modifierInformationsSession(
     estVisible?: boolean
     autoinscription?: boolean
     autodesinscription?: boolean
-    inscriptions?: InformationBeneficiaireSession[]
   },
   accessToken: string
 ) {
