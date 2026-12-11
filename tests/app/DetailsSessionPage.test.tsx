@@ -595,7 +595,7 @@ describe('Détails Session Page Client', () => {
           push: jest.fn(),
           refresh: jest.fn(),
         })
-        ;(changerInscriptionsSession as jest.Mock).mockResolvedValue(undefined)
+        ;(changerInscriptionsSession as jest.Mock).mockResolvedValue([])
 
         const session = unDetailSession({
           session: {
@@ -643,6 +643,130 @@ describe('Détails Session Page Client', () => {
             statut: 'INSCRIT',
           },
         ])
+      })
+
+      describe('quand des bénéficiaires sont en conflit d’horaire', () => {
+        let push: jest.Mock
+        let refresh: jest.Mock
+
+        beforeEach(async () => {
+          // Given
+          push = jest.fn()
+          refresh = jest.fn()
+          ;(useRouter as jest.Mock).mockReturnValue({ push, refresh })
+          ;(changerInscriptionsSession as jest.Mock).mockResolvedValue([
+            {
+              jeune: { id: 'id-beneficiaire-2', nom: 'Puce', prenom: 'Octo' },
+              evenements: [
+                {
+                  id: 'id-rdv',
+                  titre: 'Atelier CV',
+                  type: 'RENDEZ_VOUS',
+                  dateHeureDebut: '2026-07-17T09:00:00.000+02:00',
+                  dateHeureFin: '2026-07-17T10:30:00.000+02:00',
+                },
+              ],
+            },
+            {
+              jeune: { id: 'id-beneficiaire-3', nom: 'Carpe', prenom: 'Maggy' },
+              evenements: [
+                {
+                  id: 'id-session',
+                  titre: 'Session Sport',
+                  type: 'SESSION_MILO',
+                  dateHeureDebut: '2026-07-17T09:00:00.000+02:00',
+                  dateHeureFin: '2026-07-17T11:00:00.000+02:00',
+                },
+              ],
+            },
+          ])
+
+          const session = unDetailSession({
+            session: {
+              ...unDetailSession().session,
+              dateMaxInscription: DateTime.now().plus({ days: 1 }).toString(),
+            },
+            inscriptions: [
+              {
+                idJeune: 'id-beneficiaire-3',
+                nom: 'Carpe',
+                prenom: 'Maggy',
+                statut: 'REFUS_JEUNE',
+              },
+            ],
+          })
+
+          await renderWithContexts(
+            <DetailsSessionPage
+              session={session}
+              beneficiairesStructureMilo={beneficaires}
+              returnTo='whatever'
+            />
+          )
+
+          // When
+          await userEvent.click(
+            screen.getByRole('button', { name: 'Réinscrire Maggy Carpe' })
+          )
+          const beneficiaireInput = screen.getByRole('combobox', {
+            name: /Recherchez et ajoutez un ou plusieurs bénéficiaires/,
+          })
+          await userEvent.type(beneficiaireInput, 'Octo Puce')
+          await userEvent.type(beneficiaireInput, 'Tom Sawyer')
+          await userEvent.click(
+            screen.getByRole('button', {
+              name: /Enregistrer les modifications/,
+            })
+          )
+        })
+
+        it('reste sur la page et la rafraîchit', () => {
+          // Then
+          expect(push).not.toHaveBeenCalled()
+          expect(refresh).toHaveBeenCalled()
+        })
+
+        it('affiche un message par bénéficiaire en conflit', () => {
+          // Then
+          const alertes = screen.getAllByRole('alert', {
+            name: "Inscription impossible : conflit d'horaire",
+          })
+          expect(alertes).toHaveLength(2)
+          expect(alertes[0]).toHaveTextContent(
+            'Octo Puce a déjà une inscription à « Atelier CV » le 17/07/2026, de 09:00 à 10:30.'
+          )
+          expect(alertes[0]).toHaveTextContent(
+            'Un jeune ne peut pas être inscrit à 2 événements sur le même créneau.'
+          )
+          expect(
+            within(alertes[0]).getByRole('link', {
+              name: 'Voir l’agenda de Octo',
+            })
+          ).toHaveAttribute(
+            'href',
+            '/mes-jeunes/id-beneficiaire-2?onglet=agenda'
+          )
+          expect(alertes[1]).toHaveTextContent(
+            'Maggy Carpe a déjà une inscription à « Session Sport » le 17/07/2026, de 09:00 à 11:00.'
+          )
+        })
+
+        it('retire de la sélection les bénéficiaires en conflit', () => {
+          // Then
+          const listeInscrits = screen.getByRole('list', {
+            name: 'Bénéficiaires inscrits',
+          })
+          expect(
+            within(listeInscrits).queryByText('Octo Puce')
+          ).not.toBeInTheDocument()
+          expect(
+            within(listeInscrits).getByText('Tom Sawyer')
+          ).toBeInTheDocument()
+          expect(
+            within(listeInscrits).getByText('Refus jeune')
+          ).toBeInTheDocument()
+          expect(screen.getByText('19 places restantes')).toBeInTheDocument()
+        })
       })
     })
   })
@@ -857,7 +981,7 @@ describe('Détails Session Page Client', () => {
         push: jest.fn(),
         refresh: jest.fn(),
       })
-      ;(changerInscriptionsSession as jest.Mock).mockResolvedValue(undefined)
+      ;(changerInscriptionsSession as jest.Mock).mockResolvedValue([])
 
       const reinscriptionBeneficiaireBtn = screen.getByRole('button', {
         name: /Réinscrire Harry Beau/,

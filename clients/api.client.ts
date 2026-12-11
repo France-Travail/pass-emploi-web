@@ -114,6 +114,23 @@ export async function apiPatch(
   })
 }
 
+export async function apiPatchWithResponse<T>(
+  path: string,
+  payload: { [key: string]: any },
+  accessToken: string
+): Promise<{ content: T | undefined; headers: Headers }> {
+  const headers = new Headers({
+    Authorization: `Bearer ${accessToken}`,
+    'content-type': 'application/json',
+  })
+
+  return fetchJson(`${apiPrefix}${path}`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify(payload),
+  })
+}
+
 export async function apiDelete(
   path: string,
   accessToken: string
