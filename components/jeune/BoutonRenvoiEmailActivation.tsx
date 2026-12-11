@@ -70,8 +70,7 @@ export default function BoutonRenvoiEmailActivation({
 
       {erreur && (
         <p className='w-0 min-w-full text-warning mt-2 text-s-regular'>
-          Une erreur est survenue lors du renvoi d’email d’activation. Veuillez
-          réessayer ultérieurement.
+          {erreur}
         </p>
       )}
     </div>

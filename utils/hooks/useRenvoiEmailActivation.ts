@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { ApiError } from 'utils/httpClient'
 import {
   peutRenvoyerEmailActivation,
   stockeRenvoiEmail,
@@ -12,11 +13,11 @@ export default function useRenvoiEmailActivation(
   renvoyer: () => Promise<boolean>
   isLoading: boolean
   isDisabled: boolean
-  erreur: boolean
+  erreur: string | undefined
 } {
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [isDisabled, setIsDisabled] = useState<boolean>(false)
-  const [erreur, setErreur] = useState<boolean>(false)
+  const [erreur, setErreur] = useState<string | undefined>()
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- lit le localStorage, absent au rendu serveur : le lire au rendu casserait l'hydratation
@@ -24,7 +25,7 @@ export default function useRenvoiEmailActivation(
   }, [idBeneficiaire])
 
   async function renvoyer(): Promise<boolean> {
-    setErreur(false)
+    setErreur(undefined)
     setIsLoading(true)
     try {
       const { renvoyerEmailActivation } =
@@ -36,7 +37,7 @@ export default function useRenvoiEmailActivation(
       return true
     } catch (e) {
       console.error(e)
-      setErreur(true)
+      setErreur(messageErreurRenvoi(e))
       return false
     } finally {
       setIsLoading(false)
@@ -44,4 +45,12 @@ export default function useRenvoiEmailActivation(
   }
 
   return { renvoyer, isLoading, isDisabled, erreur }
+}
+
+function messageErreurRenvoi(erreur: unknown): string {
+  if (erreur instanceof ApiError && erreur.statusCode === 404)
+    return 'Aucun compte n’existe pour cette adresse e-mail. Veuillez vérifier les informations ou recréer le compte.'
+  if (erreur instanceof ApiError && erreur.statusCode === 403)
+    return 'Vous n’avez pas le droit d’effectuer cette action.'
+  return 'Une erreur est survenue lors du renvoi d’email d’activation. Veuillez réessayer ultérieurement.'
 }

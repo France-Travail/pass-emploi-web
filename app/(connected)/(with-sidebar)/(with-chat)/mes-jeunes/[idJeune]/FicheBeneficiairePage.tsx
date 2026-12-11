@@ -295,8 +295,7 @@ function Messages(props: FicheBeneficiaireProps): ReactElement {
 
                 {erreurRenvoiEmailActivation && (
                   <p className='text-warning mt-2 text-s-regular'>
-                    Une erreur est survenue lors du renvoi d’email d’activation.
-                    Veuillez réessayer ultérieurement.
+                    {erreurRenvoiEmailActivation}
                   </p>
                 )}
               </FailureAlert>
