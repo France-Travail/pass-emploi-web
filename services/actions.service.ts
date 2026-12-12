@@ -109,7 +109,7 @@ export async function getActionsAQualifierServerSide(
 }> {
   return getActionsAQualifier(
     idConseiller,
-    { page: 1, tri: 'REALISATION_CHRONOLOGIQUE' },
+    { page: 1, tri: TRI_ACTIONS_A_QUALIFIER_PAR_DEFAUT },
     accessToken
   )
 }
@@ -224,6 +224,9 @@ export type TriActionsAQualifier =
   | 'BENEFICIAIRE_INVERSE'
   | 'REALISATION_CHRONOLOGIQUE'
   | 'REALISATION_ANTICHRONOLOGIQUE'
+
+export const TRI_ACTIONS_A_QUALIFIER_PAR_DEFAUT: TriActionsAQualifier =
+  'REALISATION_CHRONOLOGIQUE'
 
 async function getActionsAQualifier(
   idConseiller: string,

@@ -1,4 +1,3 @@
-import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
 
 import {
@@ -14,7 +13,10 @@ import Pagination from 'components/ui/Table/Pagination'
 import { ActionPilotage, SituationNonProfessionnelle } from 'interfaces/action'
 import { CODE_QUALIFICATION_NON_SNP } from 'interfaces/json/action'
 import { AlerteParam } from 'referentiel/alerteParam'
-import { TriActionsAQualifier } from 'services/actions.service'
+import {
+  TRI_ACTIONS_A_QUALIFIER_PAR_DEFAUT,
+  TriActionsAQualifier,
+} from 'services/actions.service'
 import { MetadonneesPagination } from 'types/pagination'
 import { useAlerte } from 'utils/alerteContext'
 import { ApiError } from 'utils/httpClient'
@@ -31,6 +33,7 @@ interface OngletActionsPilotageProps {
     actions: ActionPilotage[]
     metadonnees: MetadonneesPagination
   }>
+  onActionsQualifiees: (nombreActionsQualifiees: number) => void
   onLienExterne: (label: string) => void
 }
 
@@ -39,9 +42,9 @@ export default function OngletActionsPilotage({
   actionsInitiales,
   metadonneesInitiales,
   getActions,
+  onActionsQualifiees,
   onLienExterne,
 }: OngletActionsPilotageProps) {
-  const router = useRouter()
   const [_, setAlerte] = useAlerte()
   const [actions, setActions] = useState<ActionPilotage[]>(actionsInitiales)
   const [metadonnees, setMetadonnees] =
@@ -49,7 +52,7 @@ export default function OngletActionsPilotage({
 
   const [page, setPage] = useState<number>(1)
   const [tri, setTri] = useState<TriActionsAQualifier>(
-    'REALISATION_CHRONOLOGIQUE'
+    TRI_ACTIONS_A_QUALIFIER_PAR_DEFAUT
   )
   const [filtres, setFiltres] = useState<string[]>([])
   const [erreur, setErreur] = useState<string | undefined>()
@@ -143,6 +146,9 @@ export default function OngletActionsPilotage({
         actionsPayload,
         qualificationSNP
       )
+      onActionsQualifiees(
+        actionsSelectionnees.length - idsActionsEnErreur.length
+      )
 
       if (idsActionsEnErreur.length) {
         setIdsActionsEnErreur(idsActionsEnErreur)
@@ -169,7 +175,6 @@ export default function OngletActionsPilotage({
 
     try {
       await rafraichirActions({ page, tri, filtres })
-      router.refresh()
     } catch {
       setErreur(
         (erreurCourante) => erreurCourante ?? LIBELLE_ERREUR_CHARGEMENT_ACTIONS
