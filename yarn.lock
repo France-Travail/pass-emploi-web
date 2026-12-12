@@ -7034,16 +7034,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"emoji-dictionary@npm:^1.0.12":
-  version: 1.0.12
-  resolution: "emoji-dictionary@npm:1.0.12"
+"emoji-dictionary@npm:^1.0.13":
+  version: 1.0.13
+  resolution: "emoji-dictionary@npm:1.0.13"
   dependencies:
     emoji-chars: "npm:^1.0.0"
     emoji-name-map: "npm:^1.0.0"
     emoji-names: "npm:^1.0.1"
     emoji-unicode-map: "npm:^1.0.0"
     emojilib: "npm:^2.0.2"
-  checksum: 10c0/0de848b8fc8fe895fc3a5961d37aa0f09a9b5d9c6233ef31e8b656bfc4305eafb40b6306b99900795dc96a1b82b28e894ca27e62260186d5d6177c6051894856
+  checksum: 10c0/5814310c212d4eca14239ba0a8a945458720d4a98b23f8f9572844381c68dc82ad6d99f32f61b2c077c2c587b237ba699d25f576ba18554fab28fea07fee557f
   languageName: node
   linkType: hard
 
@@ -11238,7 +11238,7 @@ __metadata:
     dotenv-cli: "npm:^11.1.0"
     dotvault: "npm:^0.0.9"
     elastic-apm-node: "npm:4.18.0"
-    emoji-dictionary: "npm:^1.0.12"
+    emoji-dictionary: "npm:^1.0.13"
     eslint: "npm:^10.16.0"
     eslint-config-next: "npm:^16.4.6"
     eslint-config-prettier: "npm:^10.1.9"
@@ -11270,7 +11270,7 @@ __metadata:
     sharp: "npm:0.35.6"
     source-map-explorer: "npm:^2.5.3"
     style-loader: "npm:^4.0.0"
-    tailwind-merge: "npm:^3.7.1"
+    tailwind-merge: "npm:^3.7.3"
     tailwindcss: "npm:^4.3.5"
     ts-loader: "npm:^9.6.2"
     ts-node: "npm:^10.9.2"
@@ -13082,10 +13082,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tailwind-merge@npm:^3.7.1":
-  version: 3.7.1
-  resolution: "tailwind-merge@npm:3.7.1"
-  checksum: 10c0/ff35907809ab2712a652fc9a9dfa89a215bb0f7a8065071cffc806076d7a143dc2ed8271be84b98d31004984b5dfdca7ec2276d121085322e55abe68b4e80ac5
+"tailwind-merge@npm:^3.7.3":
+  version: 3.7.3
+  resolution: "tailwind-merge@npm:3.7.3"
+  checksum: 10c0/df4416035adf670ca344a1cdb5ec2c3fa2a87800d3bf9f441a4a19fc239640f272874cf02f215d8f79937e8edc7d3e69e09d91dce1a80dc8d40840f8fa91acc0
   languageName: node
   linkType: hard
 
