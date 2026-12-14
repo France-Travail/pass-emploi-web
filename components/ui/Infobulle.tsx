@@ -36,7 +36,7 @@ export default function Infobulle({ id, label, children }: InfobulleProps) {
         aria-describedby={id}
         onFocus={() => setVisible(true)}
         onBlur={() => setVisible(false)}
-        onClick={() => setVisible(!visible)}
+        onClick={() => setVisible(true)}
         className='inline-flex items-center rounded-full bg-white fill-primary hover:fill-primary-darken'
       >
         <IconComponent
