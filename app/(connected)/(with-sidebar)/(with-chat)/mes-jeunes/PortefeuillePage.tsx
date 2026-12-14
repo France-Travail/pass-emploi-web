@@ -24,6 +24,7 @@ import { estFranceTravail, estMilo, labelStructure } from 'interfaces/structure'
 import { AlerteParam } from 'referentiel/alerteParam'
 import { countMessagesNotRead } from 'services/messages.service'
 import { useAlerte } from 'utils/alerteContext'
+import { trackEvent } from 'utils/analytics/matomo'
 import useMatomo from 'utils/analytics/useMatomo'
 import { useChatCredentials } from 'utils/chat/chatCredentialsContext'
 import { useConseiller } from 'utils/conseiller/conseillerContext'
@@ -136,6 +137,16 @@ function PortefeuillePage({
     refTableau.current?.focus()
   }
 
+  function trackClicBoutonMessageInformatif({ id, titre }: MessageInformatif) {
+    trackEvent({
+      structure: conseiller.structure,
+      categorie: 'Bandeau informatif',
+      action: 'Clic bouton',
+      nom: `${titre} (communication ${id})`,
+      aDesBeneficiaires: conseillerJeunes.length > 0,
+    })
+  }
+
   useEffect(() => {
     if (!conseillerJeunes.length) return
     const mapSansMessage = conseillerJeunes.reduce(
@@ -198,6 +209,18 @@ function PortefeuillePage({
       {messageInformatif && (
         <InformationMessage label={messageInformatif.titre} className='mb-6'>
           <p className='whitespace-pre-line'>{messageInformatif.contenu}</p>
+          {messageInformatif.cta && (
+            <ButtonLink
+              href={messageInformatif.cta.url}
+              externalIcon={IconName.OpenInNew}
+              label={messageInformatif.cta.label}
+              style={ButtonStyle.SECONDARY}
+              className='w-fit mt-4'
+              onClick={() =>
+                trackClicBoutonMessageInformatif(messageInformatif)
+              }
+            />
+          )}
         </InformationMessage>
       )}
 

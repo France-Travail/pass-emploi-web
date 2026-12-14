@@ -43,6 +43,7 @@ export type MessageInformatif = {
   id: number
   titre: string
   contenu: string
+  cta?: { label: string; url: string }
 }
 
 export type ImpactChangementDispositif = {
