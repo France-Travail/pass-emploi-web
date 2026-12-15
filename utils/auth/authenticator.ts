@@ -11,6 +11,11 @@ import {
   structureLegacyVersProfil,
 } from 'interfaces/profil'
 import {
+  ACCES_TEST_ACTIF,
+  jwtAccesTest,
+  PROVIDER_ACCES_TEST,
+} from 'utils/auth/accesTest'
+import {
   RefreshAccessTokenError,
   RefreshTemporairementImpossible,
 } from 'utils/auth/erreursRefresh'
@@ -39,6 +44,8 @@ export async function handleJWTAndRefresh({
   jwt: JWT | HydratedJWT
   account?: Account | null
 }): Promise<HydratedJWT> {
+  if (ACCES_TEST_ACTIF && account?.provider === PROVIDER_ACCES_TEST)
+    return jwtAccesTest(jwt)
   if (account) return hydrateJwtAtFirstSignin(account, jwt)
 
   const hydratedJWT = jwt as HydratedJWT

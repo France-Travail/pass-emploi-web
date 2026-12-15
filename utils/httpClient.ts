@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getSession } from 'next-auth/react'
 
+import { ACCES_TEST_ACTIF } from 'utils/auth/accesTest'
 import { RefreshTemporairementImpossible } from 'utils/auth/erreursRefresh'
 import { toEcsError } from 'utils/monitoring/ecsHelpers'
 import { captureError } from 'utils/monitoring/elastic'
@@ -182,7 +183,8 @@ async function handleHttpError(
     logoutOn401: boolean
   }
 ): Promise<void> {
-  if (response.status === 401 && logoutOn401) await deconnecter()
+  if (response.status === 401 && logoutOn401 && !ACCES_TEST_ACTIF)
+    await deconnecter()
 
   const error =
     response.status === 429

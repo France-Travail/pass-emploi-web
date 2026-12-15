@@ -24,6 +24,7 @@ import {
   jsonToSimpleConseiller,
   SimpleConseillerJson,
 } from 'interfaces/json/conseiller'
+import { ACCES_TEST_ACTIF, conseillerAccesTest } from 'utils/auth/accesTest'
 import { toEcsError } from 'utils/monitoring/ecsHelpers'
 import { rootLogger } from 'utils/monitoring/logger'
 
@@ -41,6 +42,7 @@ export async function getConseillerServerSide(
   user: Session.HydratedUser,
   accessToken: string
 ): Promise<Conseiller> {
+  if (ACCES_TEST_ACTIF) return conseillerAccesTest
   const conseillerJson = await getConseillerJson(user.id, accessToken)
   return jsonToConseiller(conseillerJson, user)
 }

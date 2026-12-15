@@ -1,12 +1,28 @@
 import type { NextAuthOptions } from 'next-auth'
 import { Account, getServerSession, Session } from 'next-auth'
 import { HydratedJWT, JWT } from 'next-auth/jwt'
+import CredentialsProvider from 'next-auth/providers/credentials'
 import KeycloakProvider from 'next-auth/providers/keycloak'
 import { signIn } from 'next-auth/react'
 
 import { structureLegacyVersProfil } from 'interfaces/profil'
+import {
+  ACCES_TEST_ACTIF,
+  conseillerAccesTest,
+  PROVIDER_ACCES_TEST,
+} from 'utils/auth/accesTest'
 import { handleJWTAndRefresh } from 'utils/auth/authenticator'
 import { toEcsError } from 'utils/monitoring/ecsHelpers'
+
+const providerAccesTest = CredentialsProvider({
+  id: PROVIDER_ACCES_TEST,
+  name: 'Accès test',
+  credentials: {},
+  authorize: async () => ({
+    id: conseillerAccesTest.id,
+    name: `${conseillerAccesTest.firstName} ${conseillerAccesTest.lastName}`,
+  }),
+})
 
 export const config = {
   providers: [
@@ -15,6 +31,7 @@ export const config = {
       clientSecret: process.env.KEYCLOAK_SECRET || '',
       issuer: process.env.KEYCLOAK_ISSUER || '',
     }),
+    ...(ACCES_TEST_ACTIF ? [providerAccesTest] : []),
   ],
   secret: process.env.AUTH_SECRET,
   session: { strategy: 'jwt' },
@@ -55,6 +72,10 @@ export const config = {
 // Use it in server contexts
 export function getSessionServerSide(): Promise<Session | null> {
   return getServerSession(config)
+}
+
+export async function signinAccesTest() {
+  await signIn(PROVIDER_ACCES_TEST, { callbackUrl: '/' })
 }
 
 export async function signin(

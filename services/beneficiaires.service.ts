@@ -42,6 +42,7 @@ import {
 import { MotifSuppressionBeneficiaire } from 'interfaces/referentiel'
 import { Periode } from 'types/dates'
 import { MetadonneesPagination } from 'types/pagination'
+import { ACCES_TEST_ACTIF, portefeuilleAccesTest } from 'utils/auth/accesTest'
 import { ApiError } from 'utils/httpClient'
 
 import { captureError } from '../utils/monitoring/elastic'
@@ -70,7 +71,9 @@ export const getBeneficiairesDuConseillerServerSide = cache(
     idConseiller: string,
     accessToken: string
   ): Promise<BeneficiaireFromListe[]> =>
-    getBeneficiairesDuConseiller(idConseiller, accessToken)
+    ACCES_TEST_ACTIF
+      ? Promise.resolve(portefeuilleAccesTest)
+      : getBeneficiairesDuConseiller(idConseiller, accessToken)
 )
 
 export async function getBeneficiairesDuConseillerClientSide(): Promise<

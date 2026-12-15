@@ -10,7 +10,8 @@ import IllustrationLogoMilo from 'assets/images/logo-milo.svg'
 import LoginHeader from 'components/LoginHeader'
 import LoginButton from 'components/ui/Button/LoginButton'
 import FailureAlert from 'components/ui/Notifications/FailureAlert'
-import { signin } from 'utils/auth/auth'
+import { ACCES_TEST_ACTIF } from 'utils/auth/accesTest'
+import { signin, signinAccesTest } from 'utils/auth/auth'
 import { useLoginErrorMessage } from 'utils/auth/loginErrorMessageContext'
 
 function LoginHubPage() {
@@ -57,6 +58,15 @@ function LoginHubPage() {
               Illustration={IllustrationLogoCD}
             />
           </li>
+          {ACCES_TEST_ACTIF && (
+            <li>
+              <LoginButton
+                label='Accès test (Mission locale)'
+                onClick={signinAccesTest}
+                Illustration={IllustrationLogoMilo}
+              />
+            </li>
+          )}
         </ul>
       </main>
     </>
