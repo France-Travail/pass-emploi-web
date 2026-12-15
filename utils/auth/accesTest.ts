@@ -13,6 +13,8 @@ export const conseillerAccesTest = unConseiller({
   id: 'conseiller-acces-test',
   firstName: 'Conseiller',
   lastName: 'Test',
+  email: 'conseiller.test@acces-test.invalid',
+  structureMilo: { id: 'mission-locale-acces-test', nom: 'Mission locale test' },
   dateSignatureCGU: new Date().toISOString(),
 })
 
