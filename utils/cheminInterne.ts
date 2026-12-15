@@ -1,6 +1,7 @@
-// « //hote » et « /\hote » sont lus comme des URL absolues par les navigateurs :
-// on ne renvoie que vers un chemin du site.
+const BASE = 'http://chemin.interne'
+
 export function cheminInterne(url?: string | null): string | undefined {
-  if (!url?.startsWith('/') || /^\/[\\/]/.test(url)) return undefined
-  return url
+  if (!url?.startsWith('/')) return undefined
+  const { origin, pathname, search, hash } = new URL(url, BASE)
+  return origin === BASE ? pathname + search + hash : undefined
 }

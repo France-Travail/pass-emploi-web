@@ -86,6 +86,7 @@ describe('LoginLayout client side', () => {
       ['une adresse d’un autre site', 'https://site-externe.fr/agenda'],
       ['une adresse sans protocole', '//site-externe.fr'],
       ['une adresse avec antislash', '/\\site-externe.fr'],
+      ['une adresse avec tabulation', '/\t/site-externe.fr'],
     ])(
       'ne le redirige pas vers %s mais vers l’accueil',
       async (_description, redirectUrl) => {
