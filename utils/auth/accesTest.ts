@@ -13,6 +13,7 @@ export const conseillerAccesTest = unConseiller({
   id: 'conseiller-acces-test',
   firstName: 'Conseiller',
   lastName: 'Test',
+  dateSignatureCGU: new Date().toISOString(),
 })
 
 export const portefeuilleAccesTest = desItemsBeneficiaires()
