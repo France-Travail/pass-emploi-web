@@ -65,7 +65,6 @@ function LoginHubPage() {
               <LoginButton
                 label='Accès test (sans partenaire)'
                 onClick={() => handleSignin('conseiller-test')}
-                Illustration={IllustrationLogoMilo}
               />
             </li>
           )}
