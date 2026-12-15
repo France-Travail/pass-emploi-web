@@ -1,4 +1,4 @@
-const BASE = 'http://chemin.interne'
+const BASE = 'https://chemin.interne'
 
 export function cheminInterne(url?: string | null): string | undefined {
   if (!url?.startsWith('/')) return undefined
