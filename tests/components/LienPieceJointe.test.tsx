@@ -38,6 +38,6 @@ describe('<LienPieceJointe />', () => {
     // Then
     expect(container.querySelector('iframe')).not.toBeInTheDocument()
     expect(screen.getByRole('link')).toHaveTextContent(nomPiege)
-    expect(screen.getByText('<ifra', { selector: 'mark' })).toBeInTheDocument()
+    expect(screen.getByText('<ifram', { selector: 'mark' })).toBeInTheDocument()
   })
 })
