@@ -13,6 +13,9 @@ import FailureAlert from 'components/ui/Notifications/FailureAlert'
 import { signin } from 'utils/auth/auth'
 import { useLoginErrorMessage } from 'utils/auth/loginErrorMessageContext'
 
+const CONSEILLER_TEST_ACTIF =
+  process.env.NEXT_PUBLIC_CONSEILLER_TEST_ACTIF === 'true'
+
 function LoginHubPage() {
   const [errorMsg, setErrorMsg] = useLoginErrorMessage()
   const searchParams = useSearchParams()
@@ -57,6 +60,15 @@ function LoginHubPage() {
               Illustration={IllustrationLogoCD}
             />
           </li>
+          {CONSEILLER_TEST_ACTIF && (
+            <li>
+              <LoginButton
+                label='Accès test (sans partenaire)'
+                onClick={() => handleSignin('conseiller-test')}
+                Illustration={IllustrationLogoMilo}
+              />
+            </li>
+          )}
         </ul>
       </main>
     </>
