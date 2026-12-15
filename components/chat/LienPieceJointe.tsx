@@ -1,4 +1,3 @@
-import parse from 'html-react-parser'
 import React from 'react'
 
 import IconComponent, { IconName } from 'components/ui/IconComponent'
@@ -22,7 +21,13 @@ export function LienPieceJointe({
     const highlightedText = texte.slice(indexDebut, indexFin)
     const fin = texte.slice(indexFin)
 
-    return parse(`${debut}<mark>${highlightedText}</mark>${fin}`)
+    return (
+      <>
+        {debut}
+        <mark>{highlightedText}</mark>
+        {fin}
+      </>
+    )
   }
 
   return (
