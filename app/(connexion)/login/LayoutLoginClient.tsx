@@ -40,7 +40,7 @@ export default function LayoutLoginClient({
   useEffect(() => {
     getSession().then((session) => {
       const defaultRedirectUrl = searchParams.has('source')
-        ? `/?source=${searchParams.get('source')}`
+        ? `/?source=${encodeURIComponent(searchParams.get('source')!)}`
         : '/'
       const redirectUrl =
         cheminInterne(searchParams.get('redirectUrl')) ?? defaultRedirectUrl
