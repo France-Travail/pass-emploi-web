@@ -87,6 +87,8 @@ function PortefeuillePage({
   if (isFromEmail) initialTracking += ' - Origine email'
   if (alerte?.key === AlerteParam.creationBeneficiaire)
     initialTracking += ' - Succès creation compte'
+  if (alerte?.key === AlerteParam.rattachementBeneficiaire)
+    initialTracking += ' - Succès rattachement compte'
   if (alerte?.key === AlerteParam.recuperationBeneficiaires)
     initialTracking += ' - Succès récupération'
   if (alerte?.key === AlerteParam.envoiMessage)

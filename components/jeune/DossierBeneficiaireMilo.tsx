@@ -7,6 +7,7 @@ import React, {
 } from 'react'
 
 import ConfirmationActivationCompteurModal from 'components/ConfirmationActivationCompteurModal'
+import ConfirmationRattachementBeneficiaireModal from 'components/ConfirmationRattachementBeneficiaireModal'
 import CreationBeneficiaireErreurModal from 'components/CreationBeneficiaireErreurModal'
 import Button, { ButtonStyle } from 'components/ui/Button/Button'
 import InputError from 'components/ui/Form/InputError'
@@ -19,6 +20,7 @@ import {
   DossierMilo,
 } from 'interfaces/beneficiaire'
 import { BeneficiaireMiloFormData } from 'interfaces/json/beneficiaire'
+import { OptionsCreationCompteJeuneMilo } from 'services/conseiller.service'
 import useMatomo from 'utils/analytics/useMatomo'
 import { usePortefeuille } from 'utils/portefeuilleContext'
 
@@ -26,13 +28,15 @@ interface DossierBeneficiaireMiloProps {
   dossier: DossierMilo
   onCreateCompte: (
     data: BeneficiaireMiloFormData,
-    options?: { surcharge: boolean }
+    options?: OptionsCreationCompteJeuneMilo
   ) => Promise<void>
   onRefresh: () => void
   onRetour: () => void
   onAnnulationCreerCompte: () => void
+  onAnnulationRattachement: () => void
   erreurMessageCreationCompte?: string
   beneficiaireExisteDejaMilo: boolean
+  rattachementAConfirmer?: { prenom: string; nom: string }
   fonctionnalites?: string[]
 }
 
@@ -44,7 +48,9 @@ function DossierBeneficiaireMilo(
     onRefresh,
     onRetour,
     onAnnulationCreerCompte,
+    onAnnulationRattachement,
     beneficiaireExisteDejaMilo,
+    rattachementAConfirmer,
   }: DossierBeneficiaireMiloProps,
   ref: ForwardedRef<{ focusRetour: () => void }>
 ) {
@@ -85,7 +91,7 @@ function DossierBeneficiaireMilo(
     }
   }
 
-  async function addBeneficiaire(options?: { surcharge: boolean }) {
+  async function addBeneficiaire(options?: OptionsCreationCompteJeuneMilo) {
     if (!dispositif) {
       setErreurDispositif('Veuillez choisir un dispositif.')
       return
@@ -274,7 +280,9 @@ function DossierBeneficiaireMilo(
             onClick={() => addBeneficiaire()}
             isLoading={creationEnCours}
             disabled={Boolean(
-              erreurMessageCreationCompte || beneficiaireExisteDejaMilo
+              erreurMessageCreationCompte ||
+              beneficiaireExisteDejaMilo ||
+              rattachementAConfirmer
             )}
             describedBy={erreurMessageCreationCompte}
           >
@@ -301,6 +309,18 @@ function DossierBeneficiaireMilo(
           onConfirmation={() => {
             setPeutVoirLeCompteurDesHeures(true)
             setAfficherModalActivationCompteur(false)
+          }}
+        />
+      )}
+
+      {rattachementAConfirmer && (
+        <ConfirmationRattachementBeneficiaireModal
+          prenom={rattachementAConfirmer.prenom}
+          nom={rattachementAConfirmer.nom}
+          email={dossier.email!}
+          onClose={onAnnulationRattachement}
+          onConfirmation={() => {
+            addBeneficiaire({ confirmerRattachement: true })
           }}
         />
       )}
