@@ -3,7 +3,7 @@ import prettierConfigRecommended from 'eslint-plugin-prettier/recommended'
 import reactCompiler from 'eslint-plugin-react-compiler'
 
 const eslintConfig = [
-  { ignores: ['dist/**', 'nodes_modules/**'] },
+  { ignores: ['dist/**', 'nodes_modules/**', '.claude/**'] },
   ...nextConfig,
   prettierConfigRecommended,
   {
