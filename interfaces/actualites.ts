@@ -1,4 +1,4 @@
-import { domToReact } from 'html-react-parser'
+import { ReactNode } from 'react'
 
 export type ActualitesRaw = Array<{
   id: number
@@ -11,9 +11,9 @@ export type ActualitesRaw = Array<{
 export type ArticleCouleur = 'primary' | 'warning'
 export type Article = {
   id: number
-  titre: ReturnType<typeof domToReact>
+  titre: ReactNode
   etiquettes: EtiquetteArticle[]
-  contenu: ReturnType<typeof domToReact>
+  contenu: ReactNode
   dateDerniereModification: string
 }
 

@@ -39,6 +39,39 @@ describe('ActualitesProvider', () => {
   })
 })
 
+describe('ActualitesProvider avec un libellé de lien piégé', () => {
+  it('n’en tire aucun attribut sur le lien', async () => {
+    // Given
+    const conseiller = unConseiller()
+    ;(getActualites as jest.Mock).mockResolvedValue([
+      {
+        ...desActualitesRaw()[0],
+        contenu:
+          "<a href=\"https://perdu.com\">x' tabindex='0' autofocus='</a>",
+      },
+    ])
+
+    // When
+    await act(async () =>
+      render(
+        <ConseillerProvider conseiller={conseiller}>
+          <ActualitesProvider>
+            <FakeActualiteContainer />
+          </ActualitesProvider>
+        </ConseillerProvider>
+      )
+    )
+
+    // Then
+    const lien = screen.getByRole('link')
+    expect(lien).not.toHaveAttribute('tabindex')
+    expect(lien).not.toHaveAttribute('autofocus')
+    expect(lien).toHaveTextContent(
+      "x' tabindex='0' autofocus=' (nouvelle fenêtre)"
+    )
+  })
+})
+
 function FakeActualiteContainer() {
   const actualites = useActualites()
   return actualites?.[0].contenu

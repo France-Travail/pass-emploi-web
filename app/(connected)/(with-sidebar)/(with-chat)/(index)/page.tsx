@@ -14,6 +14,7 @@ import { estFranceTravail, estMilo } from 'interfaces/structure'
 import { getConseillerServerSide } from 'services/conseiller.service'
 import { getAgencesServerSide } from 'services/referentiel.service'
 import getMandatorySessionServerSide from 'utils/auth/getMandatorySessionServerSide'
+import { cheminInterne } from 'utils/cheminInterne'
 
 export const metadata: Metadata = { title: 'Accueil' }
 
@@ -79,11 +80,4 @@ export default async function Home({
       />
     </>
   )
-}
-
-// « //hote » et « /\hote » sont lus comme des URL absolues par les navigateurs :
-// on ne renvoie que vers un chemin du site.
-function cheminInterne(url?: string): string | undefined {
-  if (!url?.startsWith('/') || /^\/[\\/]/.test(url)) return undefined
-  return url
 }
