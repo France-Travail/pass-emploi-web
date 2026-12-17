@@ -1,6 +1,11 @@
 import { DateTime } from 'luxon'
 
-import { apiGet, apiPatch, apiPost } from 'clients/api.client'
+import {
+  apiGet,
+  apiPatch,
+  apiPatchWithResponse,
+  apiPost,
+} from 'clients/api.client'
 import { unDetailSession, unDetailSessionJson } from 'fixtures/session'
 import {
   AnimationCollective,
@@ -290,14 +295,19 @@ describe('SessionsApiService', () => {
   })
 
   describe('.changerInscriptionsSession', () => {
-    it('modifie les informations de la session', async () => {
+    it('modifie les inscriptions de la session', async () => {
+      // Given
+      ;(apiPatchWithResponse as jest.Mock).mockResolvedValue({
+        content: { conflits: [] },
+      })
+
       // When
-      await changerInscriptionsSession('idSession', [
+      const conflits = await changerInscriptionsSession('idSession', [
         { commentaire: undefined, idJeune: 'jeune-id', statut: 'INSCRIT' },
       ])
 
       // Then
-      expect(apiPatch).toHaveBeenCalledWith(
+      expect(apiPatchWithResponse).toHaveBeenCalledWith(
         '/conseillers/milo/id-conseiller-1/sessions/idSession',
         {
           inscriptions: [
@@ -306,6 +316,47 @@ describe('SessionsApiService', () => {
         },
         'accessToken'
       )
+      expect(conflits).toEqual([])
+    })
+
+    it("renvoie les conflits d'horaire des bénéficiaires non inscrits", async () => {
+      // Given
+      const conflit = {
+        jeune: { id: 'jeune-id', nom: 'Potter', prenom: 'Harry' },
+        evenements: [
+          {
+            id: 'id-rdv',
+            titre: 'Atelier CV',
+            type: 'RENDEZ_VOUS',
+            dateHeureDebut: '2026-07-17T07:00:00.000Z',
+            dateHeureFin: '2026-07-17T08:00:00.000Z',
+          },
+        ],
+      }
+      ;(apiPatchWithResponse as jest.Mock).mockResolvedValue({
+        content: { conflits: [conflit] },
+      })
+
+      // When
+      const conflits = await changerInscriptionsSession('idSession', [
+        { idJeune: 'jeune-id', statut: 'INSCRIT' },
+      ])
+
+      // Then
+      expect(conflits).toEqual([conflit])
+    })
+
+    it("ne renvoie aucun conflit quand l'API ne renvoie pas de contenu", async () => {
+      // Given
+      ;(apiPatchWithResponse as jest.Mock).mockResolvedValue({
+        content: undefined,
+      })
+
+      // When
+      const conflits = await changerInscriptionsSession('idSession', [])
+
+      // Then
+      expect(conflits).toEqual([])
     })
   })
 

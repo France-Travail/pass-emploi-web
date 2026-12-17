@@ -16,12 +16,14 @@ import Label from 'components/ui/Form/Label'
 import SelectAutocomplete from 'components/ui/Form/SelectAutocomplete'
 import { Switch } from 'components/ui/Form/Switch'
 import IconComponent, { IconName } from 'components/ui/IconComponent'
+import AlertLink from 'components/ui/Notifications/AlertLink'
 import FailureAlert from 'components/ui/Notifications/FailureAlert'
 import InformationMessage from 'components/ui/Notifications/InformationMessage'
 import { ValueWithError } from 'components/ValueWithError'
 import { BeneficiaireEtablissement } from 'interfaces/beneficiaire'
 import { EtatVisibilite } from 'interfaces/evenement'
 import {
+  ConflitInscriptionSession,
   estAClore,
   estClose,
   Session,
@@ -32,7 +34,7 @@ import { useAlerte } from 'utils/alerteContext'
 import { trackEvent } from 'utils/analytics/matomo'
 import useMatomo from 'utils/analytics/useMatomo'
 import { useConseiller } from 'utils/conseiller/conseillerContext'
-import { toFrenchDateTime, toShortDate } from 'utils/date'
+import { toFrenchDateTime, toFrenchTime, toShortDate } from 'utils/date'
 import { usePortefeuille } from 'utils/portefeuilleContext'
 
 const DesinscriptionBeneficiaireModal = dynamic(
@@ -91,6 +93,9 @@ function DetailsSessionPage({
     ValueWithError<BeneficiaireSelectionneSession[]>
   >({ value: initBeneficiairesSelectionnes() })
   const [erreurInscriptions, setErreurInscriptions] = useState<boolean>(false)
+  const [conflitsInscription, setConflitsInscription] = useState<
+    ConflitInscriptionSession[]
+  >([])
 
   const [beneficiaireADesinscrire, setBeneficiaireADesinscrire] = useState<
     | {
@@ -274,9 +279,35 @@ function DetailsSessionPage({
     closeDesinscriptionBeneficiaireModal()
   }
 
+  function retirerBeneficiairesEnConflit(idsBeneficiaires: string[]) {
+    const selection: BeneficiaireSelectionneSession[] = []
+    let nbPlacesLiberees = 0
+
+    beneficiairesSelectionnes.value.forEach((beneficiaire) => {
+      if (!idsBeneficiaires.includes(beneficiaire.id)) {
+        selection.push(beneficiaire)
+        return
+      }
+
+      nbPlacesLiberees++
+      const inscriptionExistante = session.inscriptions.find(
+        ({ idJeune }) => idJeune === beneficiaire.id
+      )
+      if (inscriptionExistante)
+        selection.push({ ...beneficiaire, statut: inscriptionExistante.statut })
+    })
+
+    setBeneficiairesSelectionnes({ value: selection })
+    if (nbPlacesDisponibles.value !== undefined)
+      setNbPlacesDisponibles({
+        value: nbPlacesDisponibles.value + nbPlacesLiberees,
+      })
+  }
+
   async function enregistrerInscriptions(e: FormEvent) {
     e.preventDefault()
     setErreurInscriptions(false)
+    setConflitsInscription([])
 
     const { changerInscriptionsSession } =
       await import('services/sessions.service')
@@ -290,7 +321,18 @@ function DetailsSessionPage({
     )
 
     try {
-      await changerInscriptionsSession(session.session.id, inscriptions)
+      const conflits = await changerInscriptionsSession(
+        session.session.id,
+        inscriptions
+      )
+
+      if (conflits.length > 0) {
+        retirerBeneficiairesEnConflit(conflits.map(({ jeune }) => jeune.id))
+        setConflitsInscription(conflits)
+        router.refresh()
+        return
+      }
+
       setAlerte(
         session.offre.type === 'Atelier'
           ? AlerteParam.modificationAtelier
@@ -360,6 +402,41 @@ function DetailsSessionPage({
           className='mt-2'
         />
       )}
+
+      {conflitsInscription.map(({ jeune, evenements }, index) => (
+        <FailureAlert
+          key={jeune.id}
+          shouldFocus={index === 0}
+          label="Inscription impossible : conflit d'horaire"
+          onAcknowledge={() =>
+            setConflitsInscription((conflits) =>
+              conflits.filter((conflit) => conflit.jeune.id !== jeune.id)
+            )
+          }
+          className='mt-2'
+        >
+          <div className='mt-2 ml-8 text-base-regular'>
+            {evenements.map((evenement) => (
+              <p key={evenement.id}>
+                {jeune.prenom} {jeune.nom} a déjà une inscription à «&nbsp;
+                {evenement.titre}&nbsp;» le{' '}
+                {toShortDate(evenement.dateHeureDebut)}, de{' '}
+                {toFrenchTime(evenement.dateHeureDebut)} à{' '}
+                {toFrenchTime(evenement.dateHeureFin)}.
+              </p>
+            ))}
+            <p>
+              Un jeune ne peut pas être inscrit à 2 événements sur le même
+              créneau.
+            </p>
+            <AlertLink
+              href={`/mes-jeunes/${jeune.id}?onglet=agenda`}
+              label={`Voir l’agenda de ${jeune.prenom}`}
+              type='warning'
+            />
+          </div>
+        </FailureAlert>
+      ))}
 
       <section className='border border-solid rounded-base w-full p-4 border-grey-100 mt-6'>
         <h2 className='text-m-bold text-grey-800 mb-4'>Informations offre</h2>
