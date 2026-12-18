@@ -1073,6 +1073,74 @@ describe('PortefeuillePage client side', () => {
       expect(contenu).toHaveTextContent(
         'Nous vous recommandons de ne plus ajouter de nouveaux bénéficiaires.'
       )
+      expect(within(bandeau).queryByRole('link')).not.toBeInTheDocument()
+    })
+
+    describe('quand le message a un bouton', () => {
+      const messageAvecBouton = unMessageInformatif({
+        id: 12,
+        titre: 'Votre avis compte',
+        contenu: 'Répondez à notre questionnaire en 3 minutes.',
+        cta: { label: 'Donner mon avis', url: 'https://tally.so/r/exemple' },
+      })
+
+      beforeEach(async () => {
+        // GIVEN
+        window._paq = []
+
+        // WHEN
+        await renderWithContexts(
+          <ConseillerProvider conseiller={unConseiller()}>
+            <PortefeuillePage
+              conseillerJeunes={jeunes}
+              isFromEmail
+              page={1}
+              messageInformatif={messageAvecBouton}
+            />
+          </ConseillerProvider>
+        )
+      })
+
+      it('affiche le bouton dans le bandeau, avec son libellé', () => {
+        // THEN
+        const bandeau = screen.getByRole('status', {
+          name: 'Votre avis compte',
+        })
+        expect(
+          within(bandeau).getByRole('link', {
+            name: 'Donner mon avis (nouvelle fenêtre)',
+          })
+        ).toHaveTextContent('Donner mon avis')
+      })
+
+      it('ouvre le lien du bouton dans un nouvel onglet', () => {
+        // THEN
+        const bouton = screen.getByRole('link', {
+          name: 'Donner mon avis (nouvelle fenêtre)',
+        })
+        expect(bouton).toHaveAttribute('href', 'https://tally.so/r/exemple')
+        expect(bouton).toHaveAttribute('target', '_blank')
+        expect(bouton).toHaveAttribute('rel', 'noreferrer noopener')
+      })
+
+      it('compte le clic sur le bouton dans Matomo', async () => {
+        // GIVEN
+        const bouton = screen.getByRole('link', {
+          name: 'Donner mon avis (nouvelle fenêtre)',
+        })
+        bouton.addEventListener('click', (event) => event.preventDefault())
+
+        // WHEN
+        await userEvent.click(bouton)
+
+        // THEN
+        expect(window._paq).toContainEqual([
+          'trackEvent',
+          'Bandeau informatif',
+          'Bandeau informatif Clic bouton',
+          'Bandeau informatif Votre avis compte (communication 12)',
+        ])
+      })
     })
   })
 
