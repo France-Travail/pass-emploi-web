@@ -234,6 +234,53 @@ describe('ConseillerApiService', () => {
       expect(actual).toEqual(messageInformatif)
     })
 
+    it('conserve le bouton du message informatif si son lien est en https', async () => {
+      // Given
+      const messageInformatif = unMessageInformatif({
+        cta: { label: 'En savoir plus', url: 'https://exemple.fr/page' },
+      })
+      ;(apiGet as jest.Mock).mockResolvedValue({
+        content: { messageInformatif },
+      })
+
+      // When
+      const actual = await getMessageInformatifServerSide(
+        'id-conseiller',
+        'accessToken'
+      )
+
+      // Then
+      expect(actual).toEqual(messageInformatif)
+    })
+
+    it.each([
+      'javascript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'http://exemple.fr/page',
+      'pas une url',
+    ])(
+      'retire le bouton du message informatif si son lien n’est pas en https (%s)',
+      async (url) => {
+        // Given
+        const messageInformatif = unMessageInformatif({
+          cta: { label: 'En savoir plus', url },
+        })
+        ;(apiGet as jest.Mock).mockResolvedValue({
+          content: { messageInformatif },
+        })
+
+        // When
+        const actual = await getMessageInformatifServerSide(
+          'id-conseiller',
+          'accessToken'
+        )
+
+        // Then
+        expect(actual).toEqual(unMessageInformatif())
+        expect(actual).not.toHaveProperty('cta')
+      }
+    )
+
     it("renvoie undefined si aucun message informatif n'est à afficher", async () => {
       // Given
       const accessToken = 'accessToken'

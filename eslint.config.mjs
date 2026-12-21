@@ -3,7 +3,7 @@ import prettierConfigRecommended from 'eslint-plugin-prettier/recommended'
 import reactCompiler from 'eslint-plugin-react-compiler'
 
 const eslintConfig = [
-  { ignores: ['dist/**', 'nodes_modules/**'] },
+  { ignores: ['dist/**', 'nodes_modules/**', '.claude/**'] },
   ...nextConfig,
   prettierConfigRecommended,
   {
@@ -54,6 +54,29 @@ const eslintConfig = [
         },
       ],
     },
+  },
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: {
+      'react/no-danger': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'html-react-parser',
+              message:
+                'html-react-parser n’assainit rien : un <iframe srcdoc> ou un lien piégé est rendu tel quel. Pour du texte, utiliser des nœuds React. Pour du HTML voulu, l’assainir avec sanitize-html avant parse, puis ajouter le fichier à la liste blanche de eslint.config.mjs.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // HTML déjà assaini en amont : par TexteAvecLien lui-même, et par services/actualites.service.ts pour les actualités.
+    files: ['components/chat/TexteAvecLien.tsx', 'utils/actualitesContext.tsx'],
+    rules: { 'no-restricted-imports': 'off' },
   },
   {
     files: ['app/**/page.tsx', 'app/**/layout.tsx'],

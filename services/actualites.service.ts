@@ -37,7 +37,7 @@ export async function getActualites(
     .sort(comparerArticles)
     .map((article: ArticleJson) => ({
       id: article.id,
-      titre: article.title.rendered,
+      titre: extraireTitreAssaini(article),
       etiquettes: extraireEtiquettes(article, tagsJson),
       contenu: extraireContenuAssaini(article),
       dateDerniereModification: article.modified,
@@ -49,6 +49,13 @@ function comparerArticles(a1: ArticleJson, a2: ArticleJson) {
   if (stickyFirst !== 0) return stickyFirst
 
   return new Date(a2.modified).getTime() - new Date(a1.modified).getTime()
+}
+
+function extraireTitreAssaini({ title }: ArticleJson): string {
+  return sanitizeHtml(title.rendered, {
+    allowedTags: [],
+    allowedAttributes: {},
+  })
 }
 
 function extraireContenuAssaini({ content }: ArticleJson): string {

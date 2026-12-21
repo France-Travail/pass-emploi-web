@@ -14,6 +14,7 @@ import OnboardingMobileModal from 'components/onboarding/OnboardingMobileModal'
 import { trackPage } from 'utils/analytics/matomo'
 import { signin } from 'utils/auth/auth'
 import { LoginErrorMessageProvider } from 'utils/auth/loginErrorMessageContext'
+import { cheminInterne } from 'utils/cheminInterne'
 import { liensFooterLogin } from 'utils/liensFooter'
 
 export default function LayoutLoginClient({
@@ -39,9 +40,10 @@ export default function LayoutLoginClient({
   useEffect(() => {
     getSession().then((session) => {
       const defaultRedirectUrl = searchParams.has('source')
-        ? `/?source=${searchParams.get('source')}`
+        ? `/?source=${encodeURIComponent(searchParams.get('source')!)}`
         : '/'
-      const redirectUrl = searchParams.get('redirectUrl') ?? defaultRedirectUrl
+      const redirectUrl =
+        cheminInterne(searchParams.get('redirectUrl')) ?? defaultRedirectUrl
 
       if (session) router.replace(redirectUrl)
       else {

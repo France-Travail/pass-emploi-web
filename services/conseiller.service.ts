@@ -54,7 +54,7 @@ export async function getMessageInformatifServerSide(
       `/conseillers/${idConseiller}/communications`,
       accessToken
     )
-    return content.messageInformatif
+    return sansCtaNonSecurise(content.messageInformatif)
   } catch (error) {
     rootLogger.error(
       {
@@ -64,6 +64,24 @@ export async function getMessageInformatifServerSide(
       'Erreur lors de la récupération du message informatif'
     )
     return undefined
+  }
+}
+
+function sansCtaNonSecurise(
+  messageInformatif: MessageInformatif | undefined
+): MessageInformatif | undefined {
+  if (!messageInformatif?.cta || estUrlHttps(messageInformatif.cta.url))
+    return messageInformatif
+
+  const { cta: _cta, ...messageSansCta } = messageInformatif
+  return messageSansCta
+}
+
+function estUrlHttps(url: string): boolean {
+  try {
+    return new URL(url).protocol === 'https:'
+  } catch {
+    return false
   }
 }
 

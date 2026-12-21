@@ -345,6 +345,35 @@ describe('ActualitesService', () => {
       expect(output![0].contenu).not.toContain('<script>')
       expect(output![0].contenu).toContain('&lt;script&gt;')
     })
+
+    it('retire le HTML du titre des articles', async () => {
+      // Given
+      const tagsJson: TagJson[] = []
+      ;(fetchJson as jest.Mock).mockResolvedValueOnce({ content: tagsJson })
+
+      const articlesJson: ArticleJson[] = [
+        {
+          id: 1,
+          modified: '2024-12-03T16:38:54',
+          title: {
+            rendered:
+              'Titre <iframe srcdoc="<script>alert(1)</script>"></iframe>de l’article',
+          },
+          tags: [],
+          content: { rendered: '<p>Texte</p>' },
+          sticky: false,
+        },
+      ]
+      ;(fetchJson as jest.Mock).mockResolvedValueOnce({
+        content: articlesJson,
+      })
+
+      // When
+      const output = await getActualites(structureMilo)
+
+      // Then
+      expect(output![0].titre).toEqual('Titre de l’article')
+    })
   })
 
   describe('.getActualitesMissionLocaleClientSide', () => {

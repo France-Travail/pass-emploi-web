@@ -53,12 +53,14 @@ describe('LoginLayout client side', () => {
   })
 
   describe("quand l'utilisateur est déjà connecté", () => {
-    it('redirige la page à laquelle il voulait accéder', async () => {
-      // When
-      jest.useFakeTimers()
+    async function afficherLogin(redirectUrl?: string) {
+      ;(useSearchParams as jest.Mock).mockReturnValue({
+        get: (param: string) => (param === 'redirectUrl' ? redirectUrl : null),
+        has: () => false,
+      })
       ;(getSession as jest.Mock).mockResolvedValue('session')
 
-      // When
+      jest.useFakeTimers()
       await act(async () => {
         render(
           <LayoutLoginClient>
@@ -70,10 +72,31 @@ describe('LoginLayout client side', () => {
         jest.runAllTimers()
       })
       jest.useRealTimers()
+    }
+
+    it('redirige la page à laquelle il voulait accéder', async () => {
+      // When
+      await afficherLogin('/agenda')
 
       // Then
-      expect(routerReplace).toHaveBeenCalledWith('redirectUrl')
+      expect(routerReplace).toHaveBeenCalledWith('/agenda')
     })
+
+    it.each([
+      ['une adresse d’un autre site', 'https://site-externe.fr/agenda'],
+      ['une adresse sans protocole', '//site-externe.fr'],
+      ['une adresse avec antislash', '/\\site-externe.fr'],
+      ['une adresse avec tabulation', '/\t/site-externe.fr'],
+    ])(
+      'ne le redirige pas vers %s mais vers l’accueil',
+      async (_description, redirectUrl) => {
+        // When
+        await afficherLogin(redirectUrl)
+
+        // Then
+        expect(routerReplace).toHaveBeenCalledWith('/')
+      }
+    )
   })
 
   describe("quand l'utilisateur est sur mobile", () => {
