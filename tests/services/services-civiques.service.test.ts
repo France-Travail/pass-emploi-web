@@ -29,7 +29,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/services-civique/ID_SERVICE_CIVIQUE',
+        '/offres-engagement/ID_SERVICE_CIVIQUE',
         'accessToken'
       )
       expect(actual).toStrictEqual({
@@ -78,7 +78,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/v2/services-civique?page=3&limit=10',
+        '/offres-engagement?typeMission=service_civique&page=3&limit=10',
         'accessToken'
       )
       expect(actual).toEqual({
@@ -96,7 +96,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/v2/services-civique?page=3&limit=10&lon=2.323026&lat=48.830108',
+        '/offres-engagement?typeMission=service_civique&page=3&limit=10&lon=2.323026&lat=48.830108',
         'accessToken'
       )
     })
@@ -107,7 +107,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/v2/services-civique?page=3&limit=10&domaine=code-domaine',
+        '/offres-engagement?typeMission=service_civique&page=3&limit=10&domaine=code-domaine',
         'accessToken'
       )
     })
@@ -118,7 +118,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/v2/services-civique?page=3&limit=10&dateDeDebutMinimum=2022-11-01T00%3A00%3A00.000%2B01%3A00',
+        '/offres-engagement?typeMission=service_civique&page=3&limit=10&dateDeDebutMinimum=2022-11-01T00%3A00%3A00.000%2B01%3A00',
         'accessToken'
       )
     })
@@ -129,7 +129,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/v2/services-civique?page=3&limit=10&distance=43',
+        '/offres-engagement?typeMission=service_civique&page=3&limit=10&distance=43',
         'accessToken'
       )
     })

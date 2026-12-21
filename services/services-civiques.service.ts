@@ -13,6 +13,10 @@ import { Commune } from 'interfaces/referentiel'
 import { MetadonneesPagination } from 'types/pagination'
 import { ApiError } from 'utils/httpClient'
 
+// Les autres types de mission de l'API Engagement (bénévolat…) ne sont pas
+// encore proposés aux conseillers.
+const TYPE_MISSION_SERVICE_CIVIQUE = 'service_civique'
+
 export type SearchServicesCiviquesQuery = {
   commune?: Commune
   domaine?: string
@@ -46,7 +50,7 @@ export async function searchServicesCiviques(
   const accessToken = session!.accessToken
 
   const LIMIT = 10
-  const path = '/v2/services-civique'
+  const path = '/offres-engagement'
   const searchParams = buildSearchParams(query, page, LIMIT)
   const { content } = await apiGet<{
     pagination: { total: number }
@@ -68,7 +72,7 @@ async function getServiceCivique(
   try {
     const { content: serviceCiviqueJson } =
       await apiGet<DetailServiceCiviqueJson>(
-        `/services-civique/${idServiceCivique}`,
+        `/offres-engagement/${idServiceCivique}`,
         accessToken
       )
     return serviceCiviqueJson
@@ -86,6 +90,7 @@ function buildSearchParams(
   limit: number
 ): URLSearchParams {
   const searchParams = new URLSearchParams({
+    typeMission: TYPE_MISSION_SERVICE_CIVIQUE,
     page: page.toString(10),
     limit: limit.toString(10),
   })
