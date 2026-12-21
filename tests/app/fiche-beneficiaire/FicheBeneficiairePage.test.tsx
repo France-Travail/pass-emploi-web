@@ -43,6 +43,7 @@ import {
 import { getOffres } from 'services/favoris.service'
 import getByDescriptionTerm from 'tests/querySelector'
 import renderWithContexts from 'tests/renderWithContexts'
+import { ApiError } from 'utils/httpClient'
 
 jest.mock('services/beneficiaires.service')
 jest.mock('services/actions.service')
@@ -141,6 +142,9 @@ describe('FicheBeneficiairePage client side', () => {
       ).not.toBeInTheDocument()
       expect(
         screen.queryByRole('link', { name: 'Créer une action' })
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Renvoyer l’email d’activation' })
       ).not.toBeInTheDocument()
     })
 
@@ -801,6 +805,10 @@ describe('FicheBeneficiairePage client side', () => {
     })
 
     describe("quand le compte du bénéficiaire n'est pas activé", () => {
+      beforeEach(() => {
+        localStorage.clear()
+      })
+
       it('affiche un message', async () => {
         // When
         await renderFicheJeuneMilo({ lastActivity: undefined })
@@ -887,6 +895,171 @@ describe('FicheBeneficiairePage client side', () => {
           screen.getByText('Le dernier renvoi date de moins de 24h.')
         ).toBeInTheDocument()
       })
+
+      it('affiche un message dédié quand aucun compte i-milo ne correspond', async () => {
+        // Given
+        ;(renvoyerEmailActivation as jest.Mock).mockRejectedValue(
+          new ApiError(404, 'refus i-milo')
+        )
+        await renderFicheJeuneMilo({ lastActivity: undefined })
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Renvoyer l’email d’activation' })
+        )
+
+        // Then
+        expect(
+          screen.getByText(
+            'Aucun compte n’existe pour cette adresse e-mail. Veuillez vérifier les informations ou recréer le compte.'
+          )
+        ).toBeInTheDocument()
+      })
+
+      it("n'affiche le bouton de renvoi que dans le bandeau", async () => {
+        // When
+        await renderFicheJeuneMilo({ lastActivity: undefined })
+
+        // Then
+        expect(
+          screen.getAllByRole('button', {
+            name: 'Renvoyer l’email d’activation',
+          })
+        ).toHaveLength(1)
+      })
+    })
+
+    describe('quand le compte du bénéficiaire est activé', () => {
+      const lastActivity = '2023-04-12T05:42:07.756Z'
+
+      beforeEach(() => {
+        localStorage.clear()
+      })
+
+      it('permet toujours de renvoyer l’email d’activation, avec une infobulle', async () => {
+        // When
+        await renderFicheJeuneMilo({ lastActivity })
+
+        // Then
+        expect(
+          screen.queryByText(
+            /Ce bénéficiaire ne s’est pas encore connecté à l’application/
+          )
+        ).not.toBeInTheDocument()
+        const renvoyerEmailButton = screen.getByRole('button', {
+          name: 'Renvoyer l’email d’activation',
+        })
+        expect(renvoyerEmailButton).toHaveAccessibleDescription(
+          'Si votre jeune n’a pas reçu l’email d’activation ou si le lien a expiré (il n’est valable que 24 h), vous pouvez le lui renvoyer, afin qu’il définisse son mot de passe.'
+        )
+        expect(screen.getByRole('tooltip', { hidden: true })).not.toBeVisible()
+      })
+
+      it('a11y', async () => {
+        // When
+        const container = await renderFicheJeuneMilo({ lastActivity })
+
+        // Then
+        let results: AxeResults
+        await act(async () => {
+          results = await axe(container)
+        })
+        expect(results!).toHaveNoViolations()
+      })
+
+      it('affiche l’infobulle au survol', async () => {
+        // Given
+        await renderFicheJeuneMilo({ lastActivity })
+
+        // When
+        await userEvent.hover(
+          screen.getByRole('button', {
+            name: 'À propos du renvoi de l’email d’activation',
+          })
+        )
+
+        // Then
+        expect(screen.getByRole('tooltip')).toBeVisible()
+      })
+
+      it('renvoie l’email d’activation', async () => {
+        // Given
+        ;(renvoyerEmailActivation as jest.Mock).mockResolvedValue(undefined)
+        const alerteSetter = jest.fn()
+        await renderFicheJeuneMilo({ lastActivity, alerteSetter })
+        const renvoyerEmailButton = screen.getByRole('button', {
+          name: 'Renvoyer l’email d’activation',
+        })
+
+        // When
+        await userEvent.click(renvoyerEmailButton)
+
+        // Then
+        expect(renvoyerEmailActivation).toHaveBeenCalledWith(
+          unConseiller().id,
+          'id-beneficiaire-1'
+        )
+        expect(alerteSetter).toHaveBeenCalledWith(
+          AlerteParam.renvoiEmailActivation
+        )
+        expect(renvoyerEmailButton).toBeDisabled()
+        expect(
+          screen.getByText('Le dernier renvoi date de moins de 24h.')
+        ).toBeInTheDocument()
+      })
+
+      it('affiche une erreur quand le renvoi échoue', async () => {
+        // Given
+        ;(renvoyerEmailActivation as jest.Mock).mockRejectedValue(
+          new Error('erreur i-milo')
+        )
+        await renderFicheJeuneMilo({ lastActivity })
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Renvoyer l’email d’activation' })
+        )
+
+        // Then
+        expect(
+          screen.getByText(
+            /Une erreur est survenue lors du renvoi d’email d’activation. Veuillez réessayer ultérieurement./
+          )
+        ).toBeInTheDocument()
+        expect(
+          screen.getByRole('button', { name: 'Renvoyer l’email d’activation' })
+        ).toBeEnabled()
+      })
+
+      it.each([
+        [
+          404,
+          'Aucun compte n’existe pour cette adresse e-mail. Veuillez vérifier les informations ou recréer le compte.',
+        ],
+        [403, 'Vous n’avez pas le droit d’effectuer cette action.'],
+      ])(
+        'affiche un message dédié quand le renvoi est refusé en %i',
+        async (statusCode, message) => {
+          // Given
+          ;(renvoyerEmailActivation as jest.Mock).mockRejectedValue(
+            new ApiError(statusCode, 'refus i-milo')
+          )
+          await renderFicheJeuneMilo({ lastActivity })
+
+          // When
+          await userEvent.click(
+            screen.getByRole('button', {
+              name: 'Renvoyer l’email d’activation',
+            })
+          )
+
+          // Then
+          expect(screen.getByText(message)).toBeInTheDocument()
+          expect(
+            screen.queryByText(/Une erreur est survenue lors du renvoi/)
+          ).not.toBeInTheDocument()
+        }
+      )
     })
 
     describe('quand la structure du bénéficiaire est différente du conseiller', () => {
