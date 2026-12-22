@@ -45,11 +45,34 @@ export type DetailOffreEmploiInfoEntreprise = {
   accessibleTH?: boolean
 }
 
+// Types de mission de l'API Engagement, tous recherchés par la recherche de
+// service civique : absent = service civique.
+export enum TypeMissionEngagement {
+  SERVICE_CIVIQUE = 'service_civique',
+  BENEVOLAT = 'benevolat',
+  SAPEURS_POMPIERS = 'volontariat_sapeurs_pompiers',
+  RESERVE_OPERATIONNELLE = 'volontariat_reserve_operationnelle',
+}
+
+export const LIBELLES_TYPE_MISSION: Record<TypeMissionEngagement, string> = {
+  [TypeMissionEngagement.SERVICE_CIVIQUE]: 'Service civique',
+  [TypeMissionEngagement.BENEVOLAT]: 'Bénévolat',
+  [TypeMissionEngagement.SAPEURS_POMPIERS]: 'Sapeurs-pompiers volontaires',
+  [TypeMissionEngagement.RESERVE_OPERATIONNELLE]: 'Réserve opérationnelle',
+}
+
+export function estUnTypeMissionEngagement(
+  valeur?: string
+): valeur is TypeMissionEngagement {
+  return Object.values<string>(TypeMissionEngagement).includes(valeur ?? '')
+}
+
 export type BaseServiceCivique = {
   type: TypeOffre.SERVICE_CIVIQUE
   id: string
   titre: string
   domaine: string
+  typeMission?: TypeMissionEngagement
 
   ville?: string
   organisation?: string

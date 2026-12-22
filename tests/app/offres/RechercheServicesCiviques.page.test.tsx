@@ -18,7 +18,7 @@ import {
   uneBaseServiceCivique,
 } from 'fixtures/offre'
 import { desCommunes, desLocalites, uneCommune } from 'fixtures/referentiel'
-import { BaseServiceCivique } from 'interfaces/offre'
+import { BaseServiceCivique, TypeMissionEngagement } from 'interfaces/offre'
 import { Localite } from 'interfaces/referentiel'
 import { domainesServiceCivique } from 'referentiel/domaines-service-civique'
 import {
@@ -441,6 +441,102 @@ describe('Page Recherche Offres Service civique', () => {
 
         // Then
         expect(searchServicesCiviques).toHaveBeenCalledWith({}, 1)
+      })
+    })
+
+    describe('missions de bénévolat et de volontariat', () => {
+      it('les propose comme types d’offre', () => {
+        // Then
+        expect(
+          screen.getByRole('radio', { name: 'Bénévolat' })
+        ).toBeInTheDocument()
+        expect(
+          screen.getByRole('radio', { name: 'Sapeurs-pompiers volontaires' })
+        ).toBeInTheDocument()
+        expect(
+          screen.getByRole('radio', { name: 'Réserve opérationnelle' })
+        ).toBeInTheDocument()
+      })
+
+      it('recherche les missions du type choisi', async () => {
+        // Given
+        await userEvent.click(screen.getByRole('radio', { name: 'Bénévolat' }))
+        await saisirCommune('paris 14 (75)')
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Rechercher' })
+        )
+
+        // Then
+        expect(screen.getByRole('radio', { name: 'Bénévolat' })).toBeChecked()
+        expect(
+          screen.getByRole('radio', { name: 'Service civique' })
+        ).not.toBeChecked()
+        expect(searchServicesCiviques).toHaveBeenCalledWith(
+          {
+            typeMission: TypeMissionEngagement.BENEVOLAT,
+            commune: uneCommune(),
+            rayon: 10,
+          },
+          1
+        )
+      })
+
+      it('revient au service civique', async () => {
+        // Given
+        await userEvent.click(
+          screen.getByRole('radio', { name: 'Réserve opérationnelle' })
+        )
+        await userEvent.click(
+          screen.getByRole('radio', { name: 'Service civique' })
+        )
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Rechercher' })
+        )
+
+        // Then
+        expect(searchServicesCiviques).toHaveBeenCalledWith({}, 1)
+      })
+
+      it('ne propose pas de partager les critères', async () => {
+        // When
+        await userEvent.click(screen.getByRole('radio', { name: 'Bénévolat' }))
+        await saisirCommune('paris 14 (75)')
+
+        // Then
+        expect(
+          screen.queryByText(
+            'Suggérer ces critères de recherche à vos bénéficiaires'
+          )
+        ).not.toBeInTheDocument()
+      })
+
+      it('affiche le type de mission sur chaque carte', async () => {
+        // Given
+        ;(searchServicesCiviques as jest.Mock).mockResolvedValue({
+          metadonnees: { nombreTotal: 1, nombrePages: 1 },
+          offres: [
+            {
+              ...uneBaseServiceCivique(),
+              typeMission: TypeMissionEngagement.BENEVOLAT,
+            },
+          ],
+        })
+        await userEvent.click(screen.getByRole('radio', { name: 'Bénévolat' }))
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Rechercher' })
+        )
+
+        // Then
+        const offresList = screen.getByRole('list', {
+          description: 'Liste des résultats (1 offres)',
+        })
+        expect(within(offresList).getByText('Bénévolat')).toBeInTheDocument()
       })
     })
 

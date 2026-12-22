@@ -1,6 +1,7 @@
 import {
   BaseServiceCivique,
   DetailServiceCivique,
+  estUnTypeMissionEngagement,
   TypeOffre,
 } from 'interfaces/offre'
 
@@ -12,10 +13,12 @@ export type ServiceCiviqueItemJson = {
   ville?: string
   organisation?: string
   dateDeDebut?: string
+  typeMission?: string
 }
 
 export type DetailServiceCiviqueJson = {
   domaine: string
+  typeMission?: string
   titre: string
   ville?: string
   organisation?: string
@@ -42,6 +45,8 @@ export function jsonToDetailServiceCivique(
     domaine: json.domaine,
   }
 
+  if (estUnTypeMissionEngagement(json.typeMission))
+    serviceCivique.typeMission = json.typeMission
   if (json.ville) serviceCivique.ville = json.ville
   if (json.organisation) serviceCivique.organisation = json.organisation
   if (json.dateDeDebut) serviceCivique.dateDeDebut = json.dateDeDebut
@@ -72,6 +77,8 @@ export function jsonToServiceCiviqueItem(
     domaine: json.domaine,
   }
 
+  if (estUnTypeMissionEngagement(json.typeMission))
+    serviceCivique.typeMission = json.typeMission
   if (json.ville) serviceCivique.ville = json.ville
   if (json.organisation) serviceCivique.organisation = json.organisation
   if (json.dateDeDebut) serviceCivique.dateDeDebut = json.dateDeDebut

@@ -5,6 +5,7 @@ import {
   unServiceCiviqueJson,
 } from 'fixtures/offre'
 import { uneCommune } from 'fixtures/referentiel'
+import { TypeMissionEngagement } from 'interfaces/offre'
 import {
   getServiceCiviqueServerSide,
   searchServicesCiviques,
@@ -121,6 +122,39 @@ describe('ServicesCiviqueApiService', () => {
         '/offres-engagement?typeMission=service_civique&page=3&limit=10&dateDeDebutMinimum=2022-11-01T00%3A00%3A00.000%2B01%3A00',
         'accessToken'
       )
+    })
+
+    it('cherche le type de mission demandé', async () => {
+      // When
+      await searchServicesCiviques(
+        { typeMission: TypeMissionEngagement.BENEVOLAT },
+        1
+      )
+
+      // Then
+      expect(apiGet).toHaveBeenCalledWith(
+        '/offres-engagement?typeMission=benevolat&page=1&limit=10',
+        'accessToken'
+      )
+    })
+
+    it('lit le type de mission de chaque résultat', async () => {
+      // Given
+      ;(apiGet as jest.Mock).mockResolvedValue({
+        content: {
+          pagination: { total: 1 },
+          results: [{ ...unServiceCiviqueJson(), typeMission: 'benevolat' }],
+        },
+      })
+
+      // When
+      const { offres } = await searchServicesCiviques(
+        { typeMission: TypeMissionEngagement.BENEVOLAT },
+        1
+      )
+
+      // Then
+      expect(offres[0].typeMission).toEqual(TypeMissionEngagement.BENEVOLAT)
     })
 
     it('parse le rayon', async () => {

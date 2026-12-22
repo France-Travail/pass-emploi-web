@@ -4,7 +4,7 @@ import OffreCard from 'components/offres/OffreCard'
 import { IconName } from 'components/ui/IconComponent'
 import { DataTag } from 'components/ui/Indicateurs/DataTag'
 import { TagMetier } from 'components/ui/Indicateurs/Tag'
-import { BaseServiceCivique } from 'interfaces/offre'
+import { BaseServiceCivique, LIBELLES_TYPE_MISSION } from 'interfaces/offre'
 import { toLongMonthDate } from 'utils/date'
 
 interface ServiceCiviqueCardProps {
@@ -23,7 +23,11 @@ export default function ServiceCiviqueCard({
       withPartage={withPartage}
     >
       <TagMetier
-        label='Service civique'
+        label={
+          offre.typeMission
+            ? LIBELLES_TYPE_MISSION[offre.typeMission]
+            : 'Service civique'
+        }
         className='text-content-color bg-additional-2-lighten text-s-regular mb-4'
       />
 

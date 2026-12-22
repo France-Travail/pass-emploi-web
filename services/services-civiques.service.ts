@@ -8,16 +8,17 @@ import {
   jsonToServiceCiviqueItem,
   ServiceCiviqueItemJson,
 } from 'interfaces/json/service-civique'
-import { BaseServiceCivique, DetailServiceCivique } from 'interfaces/offre'
+import {
+  BaseServiceCivique,
+  DetailServiceCivique,
+  TypeMissionEngagement,
+} from 'interfaces/offre'
 import { Commune } from 'interfaces/referentiel'
 import { MetadonneesPagination } from 'types/pagination'
 import { ApiError } from 'utils/httpClient'
 
-// Les autres types de mission de l'API Engagement (bénévolat…) ne sont pas
-// encore proposés aux conseillers.
-const TYPE_MISSION_SERVICE_CIVIQUE = 'service_civique'
-
 export type SearchServicesCiviquesQuery = {
+  typeMission?: TypeMissionEngagement
   commune?: Commune
   domaine?: string
   dateDebut?: string
@@ -90,7 +91,7 @@ function buildSearchParams(
   limit: number
 ): URLSearchParams {
   const searchParams = new URLSearchParams({
-    typeMission: TYPE_MISSION_SERVICE_CIVIQUE,
+    typeMission: query.typeMission ?? TypeMissionEngagement.SERVICE_CIVIQUE,
     page: page.toString(10),
     limit: limit.toString(10),
   })

@@ -10,7 +10,11 @@ import RechercheServicesCiviquesSecondaire from 'components/offres/RechercheServ
 import Button from 'components/ui/Button/Button'
 import Etape from 'components/ui/Form/Etape'
 import IconComponent, { IconName } from 'components/ui/IconComponent'
-import { TypeOffre } from 'interfaces/offre'
+import {
+  LIBELLES_TYPE_MISSION,
+  TypeMissionEngagement,
+  TypeOffre,
+} from 'interfaces/offre'
 import { Commune, Localite, Metier } from 'interfaces/referentiel'
 import { estBRSA, estConseilDepartemental } from 'interfaces/structure'
 import { SearchImmersionsQuery } from 'services/immersions.service'
@@ -74,6 +78,31 @@ export default function FormRechercheOffres({
   const aAccesRechercheAlternanceServiceCivique =
     !estBRSA(conseiller.structure) &&
     !estConseilDepartemental(conseiller.structure)
+
+  // Missions de l'API Engagement autres que le service civique : même recherche,
+  // avec un autre typeMission.
+  const autresMissionsEngagement: Array<{
+    id: string
+    typeMission: TypeMissionEngagement
+  }> = [
+    {
+      id: 'type-offre-benevolat',
+      typeMission: TypeMissionEngagement.BENEVOLAT,
+    },
+    {
+      id: 'type-offre-sapeurs-pompiers',
+      typeMission: TypeMissionEngagement.SAPEURS_POMPIERS,
+    },
+    {
+      id: 'type-offre-reserve-operationnelle',
+      typeMission: TypeMissionEngagement.RESERVE_OPERATIONNELLE,
+    },
+  ]
+  const typeMissionCourant: TypeMissionEngagement | undefined =
+    typeOffre === TypeOffre.SERVICE_CIVIQUE
+      ? (queryServicesCiviques.typeMission ??
+        TypeMissionEngagement.SERVICE_CIVIQUE)
+      : undefined
 
   function formIsInvalid(): boolean {
     switch (typeOffre) {
@@ -139,6 +168,12 @@ export default function FormRechercheOffres({
     }
   }
 
+  function changerTypeMission(typeMission: TypeMissionEngagement) {
+    changerTypeOffre(TypeOffre.SERVICE_CIVIQUE)
+    setLabelTypeOffre(LIBELLES_TYPE_MISSION[typeMission])
+    setQueryServicesCiviques({ hasError: false, typeMission })
+  }
+
   function updateQueryOffreEmploi(query: FormValues<SearchOffresEmploiQuery>) {
     setQueryOffresEmploi(query)
     setOffreLieu(query.commune?.libelle ?? query.departement?.libelle)
@@ -189,11 +224,24 @@ export default function FormRechercheOffres({
 
                 <RadioBox
                   id='type-offre-servicecivique'
-                  isSelected={typeOffre === TypeOffre.SERVICE_CIVIQUE}
+                  isSelected={
+                    typeMissionCourant === TypeMissionEngagement.SERVICE_CIVIQUE
+                  }
                   onChange={() => changerTypeOffre(TypeOffre.SERVICE_CIVIQUE)}
                   name='type-offre'
                   label='Service civique'
                 />
+
+                {autresMissionsEngagement.map(({ id, typeMission }) => (
+                  <RadioBox
+                    key={id}
+                    id={id}
+                    isSelected={typeMissionCourant === typeMission}
+                    onChange={() => changerTypeMission(typeMission)}
+                    name='type-offre'
+                    label={LIBELLES_TYPE_MISSION[typeMission]}
+                  />
+                ))}
               </>
             )}
 

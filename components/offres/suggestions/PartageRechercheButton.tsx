@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react'
 import Button, { ButtonStyle } from 'components/ui/Button/Button'
 import ButtonLink from 'components/ui/Button/ButtonLink'
 import IconComponent, { IconName } from 'components/ui/IconComponent'
-import { TypeOffre } from 'interfaces/offre'
+import { TypeMissionEngagement, TypeOffre } from 'interfaces/offre'
 import { SearchImmersionsQuery } from 'services/immersions.service'
 import { SearchOffresEmploiQuery } from 'services/offres-emploi.service'
 import { SearchServicesCiviquesQuery } from 'services/services-civiques.service'
@@ -24,6 +24,14 @@ export default function PartageRechercheButton({
   suggestionServiceCivique,
 }: PartageRechercheButtonProps) {
   const [errorMessage, setErrorMessage] = useState<boolean>()
+
+  // La suggestion de service civique ne porte pas de type de mission : partager
+  // une recherche de bénévolat suggérerait du service civique.
+  const estUneAutreMissionEngagement =
+    typeOffre === TypeOffre.SERVICE_CIVIQUE &&
+    Boolean(suggestionServiceCivique.typeMission) &&
+    suggestionServiceCivique.typeMission !==
+      TypeMissionEngagement.SERVICE_CIVIQUE
 
   function laRechercheEstPartageable(): boolean {
     switch (typeOffre!) {
@@ -122,7 +130,7 @@ export default function PartageRechercheButton({
 
   return (
     <>
-      {typeOffre && (
+      {typeOffre && !estUneAutreMissionEngagement && (
         <>
           <div
             className={`

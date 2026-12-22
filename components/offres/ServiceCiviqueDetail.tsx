@@ -4,7 +4,11 @@ import { ButtonStyle } from 'components/ui/Button/Button'
 import IconComponent, { IconName } from 'components/ui/IconComponent'
 import { DataTag } from 'components/ui/Indicateurs/DataTag'
 import ExternalLink from 'components/ui/Navigation/ExternalLink'
-import { DetailServiceCivique } from 'interfaces/offre'
+import {
+  DetailServiceCivique,
+  LIBELLES_TYPE_MISSION,
+  TypeMissionEngagement,
+} from 'interfaces/offre'
 import { toShortDate } from 'utils/date'
 
 type ServiceCiviqueDetailProps = {
@@ -55,6 +59,13 @@ export default function ServiceCiviqueDetail({
       </PageActionsPortal>
 
       <div className='max-w-2xl mx-auto'>
+        {offre.typeMission &&
+          offre.typeMission !== TypeMissionEngagement.SERVICE_CIVIQUE && (
+            <p className='mb-2 text-s-bold text-primary'>
+              <span className='sr-only'>Type de mission : </span>
+              {LIBELLES_TYPE_MISSION[offre.typeMission]}
+            </p>
+          )}
         <p className='mb-2'>
           <span className='sr-only'>Domaine : </span>
           <span className='capitalize'>{offre.domaine}</span>
