@@ -4,7 +4,12 @@ import OffreCard from 'components/offres/OffreCard'
 import { IconName } from 'components/ui/IconComponent'
 import { DataTag } from 'components/ui/Indicateurs/DataTag'
 import { TagMetier } from 'components/ui/Indicateurs/Tag'
-import { BaseServiceCivique } from 'interfaces/offre'
+import {
+  BaseServiceCivique,
+  LIBELLES_TYPE_MISSION,
+  TypeMissionEngagement,
+} from 'interfaces/offre'
+import { libelleDomaineEngagement } from 'referentiel/engagement'
 import { toLongMonthDate } from 'utils/date'
 
 interface ServiceCiviqueCardProps {
@@ -16,6 +21,10 @@ export default function ServiceCiviqueCard({
   offre,
   withPartage,
 }: ServiceCiviqueCardProps) {
+  const estServiceCivique =
+    !offre.typeMission ||
+    offre.typeMission === TypeMissionEngagement.SERVICE_CIVIQUE
+
   return (
     <OffreCard
       offrePath={'service-civique/' + offre.id}
@@ -23,7 +32,11 @@ export default function ServiceCiviqueCard({
       withPartage={withPartage}
     >
       <TagMetier
-        label='Service civique'
+        label={
+          offre.typeMission
+            ? LIBELLES_TYPE_MISSION[offre.typeMission]
+            : 'Service civique'
+        }
         className='text-content-color bg-additional-2-lighten text-s-regular mb-4'
       />
 
@@ -31,7 +44,9 @@ export default function ServiceCiviqueCard({
       <dl>
         <dt className='sr-only'>Domaine</dt>
         <dd className='text-base-bold text-accent-1 mb-2 capitalize'>
-          {offre.domaine}
+          {estServiceCivique
+            ? offre.domaine
+            : libelleDomaineEngagement(offre.domaine)}
         </dd>
 
         {offre.organisation && (
@@ -41,8 +56,20 @@ export default function ServiceCiviqueCard({
           </>
         )}
 
-        <div className='flex gap-2 mb-5'>
-          {offre.ville && (
+        <div className='flex flex-wrap gap-2 mb-5'>
+          {offre.aDistance && (
+            <>
+              <dt className='sr-only'>Lieu</dt>
+              <dd>
+                <DataTag
+                  text='Mission à distance'
+                  iconName={IconName.LocationOn}
+                />
+              </dd>
+            </>
+          )}
+
+          {!offre.aDistance && offre.ville && (
             <>
               <dt className='sr-only'>Ville</dt>
               <dd>
@@ -51,6 +78,15 @@ export default function ServiceCiviqueCard({
                   iconName={IconName.LocationOn}
                   iconLabel='Ville'
                 />
+              </dd>
+            </>
+          )}
+
+          {offre.rythme && (
+            <>
+              <dt className='sr-only'>Rythme</dt>
+              <dd>
+                <DataTag text={offre.rythme} iconName={IconName.Schedule} />
               </dd>
             </>
           )}

@@ -10,7 +10,11 @@ import RechercheServicesCiviquesSecondaire from 'components/offres/RechercheServ
 import Button from 'components/ui/Button/Button'
 import Etape from 'components/ui/Form/Etape'
 import IconComponent, { IconName } from 'components/ui/IconComponent'
-import { TypeOffre } from 'interfaces/offre'
+import {
+  CategorieEngagement,
+  LIBELLES_CATEGORIE_ENGAGEMENT,
+  TypeOffre,
+} from 'interfaces/offre'
 import { Commune, Localite, Metier } from 'interfaces/referentiel'
 import { estBRSA, estConseilDepartemental } from 'interfaces/structure'
 import { SearchImmersionsQuery } from 'services/immersions.service'
@@ -74,6 +78,13 @@ export default function FormRechercheOffres({
   const aAccesRechercheAlternanceServiceCivique =
     !estBRSA(conseiller.structure) &&
     !estConseilDepartemental(conseiller.structure)
+
+  // Bénévolat et volontariat : même recherche que le service civique (API
+  // Engagement), avec une autre catégorie et les filtres des maquettes de l'app
+  const categorieEngagement: CategorieEngagement | undefined =
+    typeOffre === TypeOffre.SERVICE_CIVIQUE
+      ? (queryServicesCiviques.categorie ?? CategorieEngagement.SERVICE_CIVIQUE)
+      : undefined
 
   function formIsInvalid(): boolean {
     switch (typeOffre) {
@@ -139,6 +150,12 @@ export default function FormRechercheOffres({
     }
   }
 
+  function changerCategorieEngagement(categorie: CategorieEngagement) {
+    changerTypeOffre(TypeOffre.SERVICE_CIVIQUE)
+    setLabelTypeOffre(LIBELLES_CATEGORIE_ENGAGEMENT[categorie])
+    setQueryServicesCiviques({ hasError: false, categorie })
+  }
+
   function updateQueryOffreEmploi(query: FormValues<SearchOffresEmploiQuery>) {
     setQueryOffresEmploi(query)
     setOffreLieu(query.commune?.libelle ?? query.departement?.libelle)
@@ -155,8 +172,10 @@ export default function FormRechercheOffres({
     query: FormValues<SearchServicesCiviquesQuery>
   ) {
     setQueryServicesCiviques(query)
-    setOffreLieu(query.commune?.libelle)
-    setMotsCles(query.domaine)
+    setOffreLieu(
+      query.aDistance ? 'Missions à distance' : query.commune?.libelle
+    )
+    setMotsCles(query.domaine ?? query.activite)
   }
 
   return (
@@ -178,23 +197,13 @@ export default function FormRechercheOffres({
             />
 
             {aAccesRechercheAlternanceServiceCivique && (
-              <>
-                <RadioBox
-                  id='type-offre-alternance'
-                  isSelected={typeOffre === TypeOffre.ALTERNANCE}
-                  onChange={() => changerTypeOffre(TypeOffre.ALTERNANCE)}
-                  name='type-offre'
-                  label='Alternance'
-                />
-
-                <RadioBox
-                  id='type-offre-servicecivique'
-                  isSelected={typeOffre === TypeOffre.SERVICE_CIVIQUE}
-                  onChange={() => changerTypeOffre(TypeOffre.SERVICE_CIVIQUE)}
-                  name='type-offre'
-                  label='Service civique'
-                />
-              </>
+              <RadioBox
+                id='type-offre-alternance'
+                isSelected={typeOffre === TypeOffre.ALTERNANCE}
+                onChange={() => changerTypeOffre(TypeOffre.ALTERNANCE)}
+                name='type-offre'
+                label='Alternance'
+              />
             )}
 
             <RadioBox
@@ -204,6 +213,44 @@ export default function FormRechercheOffres({
               name='type-offre'
               label='Immersion'
             />
+
+            {aAccesRechercheAlternanceServiceCivique && (
+              <>
+                <RadioBox
+                  id='type-offre-servicecivique'
+                  isSelected={
+                    categorieEngagement === CategorieEngagement.SERVICE_CIVIQUE
+                  }
+                  onChange={() => changerTypeOffre(TypeOffre.SERVICE_CIVIQUE)}
+                  name='type-offre'
+                  label='Service civique'
+                />
+
+                <RadioBox
+                  id='type-offre-benevolat'
+                  isSelected={
+                    categorieEngagement === CategorieEngagement.BENEVOLAT
+                  }
+                  onChange={() =>
+                    changerCategorieEngagement(CategorieEngagement.BENEVOLAT)
+                  }
+                  name='type-offre'
+                  label='Bénévolat'
+                />
+
+                <RadioBox
+                  id='type-offre-volontariat'
+                  isSelected={
+                    categorieEngagement === CategorieEngagement.VOLONTARIAT
+                  }
+                  onChange={() =>
+                    changerCategorieEngagement(CategorieEngagement.VOLONTARIAT)
+                  }
+                  name='type-offre'
+                  label='Volontariat'
+                />
+              </>
+            )}
           </div>
         </Etape>
 
@@ -321,6 +368,9 @@ export default function FormRechercheOffres({
       case TypeOffre.SERVICE_CIVIQUE:
         return (
           <RechercheServicesCiviquesPrincipale
+            key={
+              'recherche-offres--engagement--principale-' + categorieEngagement
+            }
             recupererCommunes={fetchCommunes}
             query={queryServicesCiviques}
             onQueryUpdate={updateQueryServiceCivique}
@@ -363,6 +413,9 @@ export default function FormRechercheOffres({
       case TypeOffre.SERVICE_CIVIQUE:
         return (
           <RechercheServicesCiviquesSecondaire
+            key={
+              'recherche-offres--engagement--secondaire-' + categorieEngagement
+            }
             onCriteresChange={setCountCriteres}
             query={queryServicesCiviques}
             onQueryUpdate={updateQueryServiceCivique}

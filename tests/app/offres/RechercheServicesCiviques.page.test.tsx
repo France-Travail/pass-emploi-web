@@ -18,7 +18,11 @@ import {
   uneBaseServiceCivique,
 } from 'fixtures/offre'
 import { desCommunes, desLocalites, uneCommune } from 'fixtures/referentiel'
-import { BaseServiceCivique } from 'interfaces/offre'
+import {
+  BaseServiceCivique,
+  CategorieEngagement,
+  TypeMissionEngagement,
+} from 'interfaces/offre'
 import { Localite } from 'interfaces/referentiel'
 import { domainesServiceCivique } from 'referentiel/domaines-service-civique'
 import {
@@ -444,6 +448,242 @@ describe('Page Recherche Offres Service civique', () => {
       })
     })
 
+    describe('missions de bénévolat et de volontariat', () => {
+      async function rechercher() {
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Rechercher' })
+        )
+      }
+
+      async function afficherPlusDeCriteres() {
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Voir plus de critères' })
+        )
+      }
+
+      it('les propose comme types d’offre', () => {
+        // Then
+        expect(
+          screen.getByRole('radio', { name: 'Bénévolat' })
+        ).toBeInTheDocument()
+        expect(
+          screen.getByRole('radio', { name: 'Volontariat' })
+        ).toBeInTheDocument()
+      })
+
+      describe('bénévolat', () => {
+        beforeEach(async () => {
+          await userEvent.click(
+            screen.getByRole('radio', { name: 'Bénévolat' })
+          )
+        })
+
+        it('cherche par activité et lieu de la mission', async () => {
+          // Given
+          await userEvent.selectOptions(
+            screen.getByRole('combobox', { name: 'Activité' }),
+            'Soutien scolaire'
+          )
+          await saisirCommune('paris 14 (75)')
+
+          // When
+          await rechercher()
+
+          // Then
+          expect(screen.getByRole('radio', { name: 'Bénévolat' })).toBeChecked()
+          expect(searchServicesCiviques).toHaveBeenCalledWith(
+            {
+              categorie: CategorieEngagement.BENEVOLAT,
+              activite: 'Soutien scolaire',
+              commune: uneCommune(),
+              rayon: 10,
+            },
+            1
+          )
+        })
+
+        it('cherche les missions à distance, sans lieu', async () => {
+          // Given
+          await saisirCommune('paris 14 (75)')
+          await userEvent.click(
+            screen.getByRole('checkbox', { name: 'Missions à distance' })
+          )
+
+          // When
+          await rechercher()
+
+          // Then
+          expect(
+            screen.getByRole('combobox', { name: /Lieu de la mission/ })
+          ).toBeDisabled()
+          expect(searchServicesCiviques).toHaveBeenCalledWith(
+            { categorie: CategorieEngagement.BENEVOLAT, aDistance: true },
+            1
+          )
+        })
+
+        it('filtre par type de missions, domaines, public et période', async () => {
+          // Given
+          await afficherPlusDeCriteres()
+          await userEvent.click(
+            screen.getByRole('checkbox', { name: 'Depuis chez moi' })
+          )
+          await userEvent.click(
+            screen.getByRole('checkbox', { name: 'Éducation pour tous' })
+          )
+          await userEvent.click(
+            screen.getByRole('checkbox', { name: 'Sport pour tous' })
+          )
+          await userEvent.click(
+            screen.getByRole('checkbox', { name: 'Ouvert aux mineurs' })
+          )
+          await userEvent.click(
+            screen.getByRole('checkbox', {
+              name: 'Accessible aux personnes à mobilité réduite',
+            })
+          )
+          fireEvent.change(screen.getByLabelText('À partir de'), {
+            target: { value: '2026-12-01' },
+          })
+          fireEvent.change(screen.getByLabelText('Jusqu’au'), {
+            target: { value: '2026-12-31' },
+          })
+
+          // When
+          await rechercher()
+
+          // Then
+          expect(searchServicesCiviques).toHaveBeenCalledWith(
+            {
+              categorie: CategorieEngagement.BENEVOLAT,
+              aDistance: false,
+              domaines: ['education', 'sport'],
+              ouvertAuxMineurs: true,
+              accessiblePMR: true,
+              dateDebut: '2026-12-01',
+              dateFin: '2026-12-31',
+            },
+            1
+          )
+        })
+
+        it('ne propose pas de partager les critères', async () => {
+          // When
+          await saisirCommune('paris 14 (75)')
+
+          // Then
+          expect(
+            screen.queryByText(
+              'Suggérer ces critères de recherche à vos bénéficiaires'
+            )
+          ).not.toBeInTheDocument()
+        })
+
+        it('affiche le type, le lieu et le rythme sur chaque carte', async () => {
+          // Given
+          ;(searchServicesCiviques as jest.Mock).mockResolvedValue({
+            metadonnees: { nombreTotal: 1, nombrePages: 1 },
+            offres: [
+              {
+                ...uneBaseServiceCivique(),
+                typeMission: TypeMissionEngagement.BENEVOLAT,
+                domaine: 'education',
+                aDistance: true,
+                rythme: '2 heures par semaine',
+              },
+            ],
+          })
+
+          // When
+          await rechercher()
+
+          // Then
+          const offresList = screen.getByRole('list', {
+            description: 'Liste des résultats (1 offres)',
+          })
+          expect(within(offresList).getByText('Bénévolat')).toBeInTheDocument()
+          expect(within(offresList).getByText('Éducation')).toBeInTheDocument()
+          expect(
+            within(offresList).getByText('Mission à distance')
+          ).toBeInTheDocument()
+          expect(
+            within(offresList).getByText('2 heures par semaine')
+          ).toBeInTheDocument()
+        })
+      })
+
+      describe('volontariat', () => {
+        beforeEach(async () => {
+          await userEvent.click(
+            screen.getByRole('radio', { name: 'Volontariat' })
+          )
+        })
+
+        it('cherche les deux types de volontariat par défaut', async () => {
+          // When
+          await rechercher()
+
+          // Then
+          expect(
+            screen.queryByRole('checkbox', { name: 'Missions à distance' })
+          ).not.toBeInTheDocument()
+          expect(searchServicesCiviques).toHaveBeenCalledWith(
+            { categorie: CategorieEngagement.VOLONTARIAT },
+            1
+          )
+        })
+
+        it('filtre « avec qui » et par domaine', async () => {
+          // Given
+          await saisirCommune('paris 14 (75)')
+          await afficherPlusDeCriteres()
+          await userEvent.click(
+            screen.getByRole('checkbox', { name: 'Les pompiers' })
+          )
+          await userEvent.click(
+            screen.getByRole('checkbox', { name: 'Secours' })
+          )
+
+          // When
+          await rechercher()
+
+          // Then
+          expect(searchServicesCiviques).toHaveBeenCalledWith(
+            {
+              categorie: CategorieEngagement.VOLONTARIAT,
+              commune: uneCommune(),
+              rayon: 10,
+              typesVolontariat: [TypeMissionEngagement.SAPEURS_POMPIERS],
+              domaines: ['secours'],
+            },
+            1
+          )
+        })
+      })
+
+      it('revient au service civique sans garder les critères', async () => {
+        // Given
+        await userEvent.click(screen.getByRole('radio', { name: 'Bénévolat' }))
+        await userEvent.click(
+          screen.getByRole('checkbox', { name: 'Missions à distance' })
+        )
+        await userEvent.click(
+          screen.getByRole('radio', { name: 'Service civique' })
+        )
+
+        // When
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Rechercher' })
+        )
+
+        // Then
+        expect(
+          screen.queryByRole('combobox', { name: 'Activité' })
+        ).not.toBeInTheDocument()
+        expect(searchServicesCiviques).toHaveBeenCalledWith({}, 1)
+      })
+    })
+
     describe('recherche réussie', () => {
       let offresList: HTMLElement
       beforeEach(async () => {
@@ -657,6 +897,9 @@ describe('Page Recherche Offres Service civique', () => {
 })
 
 async function saisirCommune(text: string) {
-  await userEvent.type(screen.getByLabelText(/Localisation/), text)
+  await userEvent.type(
+    screen.getByLabelText(/Localisation|Lieu de la mission/),
+    text
+  )
   await act(() => new Promise((r) => setTimeout(r, 500)))
 }

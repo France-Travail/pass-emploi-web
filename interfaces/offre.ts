@@ -45,15 +45,70 @@ export type DetailOffreEmploiInfoEntreprise = {
   accessibleTH?: boolean
 }
 
+// Types de mission de l'API Engagement, tous recherchés par la recherche de
+// service civique : absent = service civique.
+export enum TypeMissionEngagement {
+  SERVICE_CIVIQUE = 'service_civique',
+  BENEVOLAT = 'benevolat',
+  SAPEURS_POMPIERS = 'volontariat_sapeurs_pompiers',
+  RESERVE_OPERATIONNELLE = 'volontariat_reserve_operationnelle',
+}
+
+export const LIBELLES_TYPE_MISSION: Record<TypeMissionEngagement, string> = {
+  [TypeMissionEngagement.SERVICE_CIVIQUE]: 'Service civique',
+  [TypeMissionEngagement.BENEVOLAT]: 'Bénévolat',
+  [TypeMissionEngagement.SAPEURS_POMPIERS]: 'Sapeurs-pompiers volontaires',
+  [TypeMissionEngagement.RESERVE_OPERATIONNELLE]: 'Réserve opérationnelle',
+}
+
+export function estUnTypeMissionEngagement(
+  valeur?: string
+): valeur is TypeMissionEngagement {
+  return Object.values<string>(TypeMissionEngagement).includes(valeur ?? '')
+}
+
+// Catégories proposées dans la recherche, comme dans l'app : le volontariat
+// regroupe les sapeurs-pompiers et la réserve opérationnelle.
+export enum CategorieEngagement {
+  SERVICE_CIVIQUE = 'SERVICE_CIVIQUE',
+  BENEVOLAT = 'BENEVOLAT',
+  VOLONTARIAT = 'VOLONTARIAT',
+}
+
+export const LIBELLES_CATEGORIE_ENGAGEMENT: Record<
+  CategorieEngagement,
+  string
+> = {
+  [CategorieEngagement.SERVICE_CIVIQUE]: 'Service civique',
+  [CategorieEngagement.BENEVOLAT]: 'Bénévolat',
+  [CategorieEngagement.VOLONTARIAT]: 'Volontariat',
+}
+
+export const TYPES_MISSION_VOLONTARIAT = [
+  TypeMissionEngagement.SAPEURS_POMPIERS,
+  TypeMissionEngagement.RESERVE_OPERATIONNELLE,
+]
+
+export type IndemnisationServiceCivique = {
+  montant: number
+  montantMax?: number
+  unite?: string
+  type?: string
+}
+
 export type BaseServiceCivique = {
   type: TypeOffre.SERVICE_CIVIQUE
   id: string
   titre: string
   domaine: string
+  typeMission?: TypeMissionEngagement
 
   ville?: string
   organisation?: string
   dateDeDebut?: string
+  aDistance?: boolean
+  rythme?: string
+  activite?: string
 }
 
 export type DetailServiceCivique = BaseServiceCivique & {
@@ -66,6 +121,12 @@ export type DetailServiceCivique = BaseServiceCivique & {
   adresseOrganisation?: string
   codeDepartement?: string
   codePostal?: string
+  nombrePlaces?: number
+  prerequis?: string[]
+  publicsAides?: string[]
+  ouvertAuxMineurs?: boolean
+  accessiblePMR?: boolean
+  indemnisation?: IndemnisationServiceCivique
 }
 
 const IMMERSION_ID_SEPARATOR = '~'

@@ -5,7 +5,7 @@ import React from 'react'
 
 import OffrePage from 'app/(connected)/(with-sidebar)/(with-chat)/offres/[typeOffre]/[idOffre]/OffrePage'
 import { unDetailServiceCivique } from 'fixtures/offre'
-import { DetailServiceCivique } from 'interfaces/offre'
+import { DetailServiceCivique, TypeMissionEngagement } from 'interfaces/offre'
 import getByDescriptionTerm, { getByTextContent } from 'tests/querySelector'
 import renderWithContexts from 'tests/renderWithContexts'
 
@@ -117,5 +117,88 @@ describe('OffrePage client side - Service civique', () => {
     expect(getByDescriptionTerm('Description', section)).toHaveTextContent(
       offre.descriptionOrganisation!
     )
+  })
+})
+
+describe('OffrePage client side - Bénévolat', () => {
+  let container: HTMLElement
+  let offre: DetailServiceCivique
+
+  beforeEach(async () => {
+    // Given
+    offre = {
+      ...unDetailServiceCivique(),
+      typeMission: TypeMissionEngagement.BENEVOLAT,
+      domaine: 'education',
+      aDistance: true,
+      rythme: '2 heures par semaine',
+      nombrePlaces: 3,
+      prerequis: ['Être patient'],
+      publicsAides: ['children', 'seniors'],
+      ouvertAuxMineurs: false,
+      accessiblePMR: true,
+      indemnisation: {
+        montant: 60,
+        montantMax: 130,
+        unite: 'day',
+        type: 'gross',
+      },
+    }
+
+    // When
+    ;({ container } = await renderWithContexts(<OffrePage offre={offre} />))
+  })
+
+  it('a11y', async () => {
+    let results: AxeResults
+
+    await act(async () => {
+      results = await axe(container)
+    })
+
+    expect(results!).toHaveNoViolations()
+  })
+
+  it('affiche le type, le domaine et les informations de la mission', () => {
+    // Then
+    expect(getByTextContent('Type de mission : Bénévolat')).toBeInTheDocument()
+    expect(getByTextContent('Domaine : Éducation')).toBeInTheDocument()
+
+    const section = screen.getByRole('region', {
+      name: 'Informations du service civique',
+    })
+    expect(getByDescriptionTerm('Lieu', section)).toHaveTextContent(
+      'Mission à distance'
+    )
+    expect(getByDescriptionTerm('Rythme', section)).toHaveTextContent(
+      '2 heures par semaine'
+    )
+    expect(getByDescriptionTerm('Nombre de places', section)).toHaveTextContent(
+      '3 bénévoles recherchés'
+    )
+    expect(getByDescriptionTerm('Indemnisation', section)).toHaveTextContent(
+      'Entre 60 et 130 € brut par jour'
+    )
+  })
+
+  it('affiche pour qui est la mission', () => {
+    // Then
+    const section = screen.getByRole('region', { name: 'Pour qui' })
+    expect(within(section).getByText('Être patient')).toBeInTheDocument()
+    expect(within(section).getByText('Enfants')).toBeInTheDocument()
+    expect(within(section).getByText('Personnes âgées')).toBeInTheDocument()
+    expect(
+      within(section).getByText('Mission ouverte aux majeurs uniquement')
+    ).toBeInTheDocument()
+    expect(
+      within(section).getByText('Accessible aux personnes à mobilité réduite')
+    ).toBeInTheDocument()
+  })
+
+  it('propose son aide sur le site de la mission', () => {
+    // Then
+    expect(
+      screen.getByRole('link', { name: /Je propose mon aide/ })
+    ).toHaveAttribute('href', offre.lienAnnonce)
   })
 })

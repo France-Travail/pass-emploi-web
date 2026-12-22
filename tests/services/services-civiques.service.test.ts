@@ -5,6 +5,7 @@ import {
   unServiceCiviqueJson,
 } from 'fixtures/offre'
 import { uneCommune } from 'fixtures/referentiel'
+import { CategorieEngagement, TypeMissionEngagement } from 'interfaces/offre'
 import {
   getServiceCiviqueServerSide,
   searchServicesCiviques,
@@ -29,7 +30,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/services-civique/ID_SERVICE_CIVIQUE',
+        '/offres-engagement/ID_SERVICE_CIVIQUE',
         'accessToken'
       )
       expect(actual).toStrictEqual({
@@ -42,6 +43,41 @@ describe('ServicesCiviqueApiService', () => {
         type: 'SERVICE_CIVIQUE',
         ville: 'Paris',
       })
+    })
+
+    it('lit les informations du bénévolat et du volontariat', async () => {
+      // Given
+      ;(apiGet as jest.Mock).mockResolvedValue({
+        content: {
+          ...unServiceCiviqueJson(),
+          typeMission: 'benevolat',
+          aDistance: false,
+          rythme: '1 jour',
+          nombrePlaces: 2,
+          prerequis: [],
+          publicsAides: ['children'],
+          ouvertAuxMineurs: true,
+          indemnisation: { montant: 60, unite: 'day' },
+        },
+      })
+
+      // When
+      const actual = await getServiceCiviqueServerSide(
+        'ID_SERVICE_CIVIQUE',
+        'accessToken'
+      )
+
+      // Then
+      expect(actual).toMatchObject({
+        typeMission: TypeMissionEngagement.BENEVOLAT,
+        rythme: '1 jour',
+        nombrePlaces: 2,
+        publicsAides: ['children'],
+        ouvertAuxMineurs: true,
+        indemnisation: { montant: 60, unite: 'day' },
+      })
+      expect(actual).not.toHaveProperty('aDistance')
+      expect(actual).not.toHaveProperty('prerequis')
     })
 
     it('renvoie undefined si l’offre d’emploi n’est pas trouvée en base', async () => {
@@ -78,7 +114,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/v2/services-civique?page=3&limit=10',
+        '/offres-engagement?typeMission=service_civique&page=3&limit=10',
         'accessToken'
       )
       expect(actual).toEqual({
@@ -96,7 +132,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/v2/services-civique?page=3&limit=10&lon=2.323026&lat=48.830108',
+        '/offres-engagement?typeMission=service_civique&page=3&limit=10&lon=2.323026&lat=48.830108',
         'accessToken'
       )
     })
@@ -107,7 +143,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/v2/services-civique?page=3&limit=10&domaine=code-domaine',
+        '/offres-engagement?typeMission=service_civique&page=3&limit=10&domaine=code-domaine',
         'accessToken'
       )
     })
@@ -118,9 +154,95 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/v2/services-civique?page=3&limit=10&dateDeDebutMinimum=2022-11-01T00%3A00%3A00.000%2B01%3A00',
+        '/offres-engagement?typeMission=service_civique&page=3&limit=10&dateDeDebutMinimum=2022-11-01T00%3A00%3A00.000%2B01%3A00',
         'accessToken'
       )
+    })
+
+    it('cherche le bénévolat avec les filtres des maquettes', async () => {
+      // When
+      await searchServicesCiviques(
+        {
+          categorie: CategorieEngagement.BENEVOLAT,
+          activite: 'Lutte contre l’isolement',
+          domaines: ['education', 'sport'],
+          aDistance: true,
+          ouvertAuxMineurs: true,
+          accessiblePMR: true,
+        },
+        1
+      )
+
+      // Then
+      expect(apiGet).toHaveBeenCalledWith(
+        '/offres-engagement?typeMission=benevolat&page=1&limit=10&domaine=education&domaine=sport&activite=Lutte+contre+l%27isolement&aDistance=true&ouvertAuxMineurs=true&accessiblePMR=true',
+        'accessToken'
+      )
+    })
+
+    it('cherche les deux types de volontariat par défaut', async () => {
+      // When
+      await searchServicesCiviques(
+        { categorie: CategorieEngagement.VOLONTARIAT },
+        1
+      )
+
+      // Then
+      expect(apiGet).toHaveBeenCalledWith(
+        '/offres-engagement?typeMission=volontariat_sapeurs_pompiers&typeMission=volontariat_reserve_operationnelle&page=1&limit=10',
+        'accessToken'
+      )
+    })
+
+    it('cherche le volontariat « avec qui » et ses domaines', async () => {
+      // When
+      await searchServicesCiviques(
+        {
+          categorie: CategorieEngagement.VOLONTARIAT,
+          typesVolontariat: [TypeMissionEngagement.RESERVE_OPERATIONNELLE],
+          domaines: ['logistique', 'entretien', 'sante'],
+        },
+        1
+      )
+
+      // Then
+      expect(apiGet).toHaveBeenCalledWith(
+        '/offres-engagement?typeMission=volontariat_reserve_operationnelle&page=1&limit=10&domaine=sante&domaine=batiment-industrie-logistique',
+        'accessToken'
+      )
+    })
+
+    it('parse la date de fin de la période', async () => {
+      // When
+      await searchServicesCiviques(
+        { categorie: CategorieEngagement.BENEVOLAT, dateFin: '2022-11-30' },
+        1
+      )
+
+      // Then
+      expect(apiGet).toHaveBeenCalledWith(
+        '/offres-engagement?typeMission=benevolat&page=1&limit=10&dateDeDebutMaximum=2022-11-30T23%3A59%3A59.999%2B01%3A00',
+        'accessToken'
+      )
+    })
+
+    it('lit le type de mission de chaque résultat', async () => {
+      // Given
+      ;(apiGet as jest.Mock).mockResolvedValue({
+        content: {
+          pagination: { total: 1 },
+          results: [{ ...unServiceCiviqueJson(), typeMission: 'benevolat' }],
+        },
+      })
+
+      // When
+      const { offres } = await searchServicesCiviques(
+        { categorie: CategorieEngagement.BENEVOLAT },
+        1
+      )
+
+      // Then
+      expect(offres[0].typeMission).toEqual(TypeMissionEngagement.BENEVOLAT)
     })
 
     it('parse le rayon', async () => {
@@ -129,7 +251,7 @@ describe('ServicesCiviqueApiService', () => {
 
       // Then
       expect(apiGet).toHaveBeenCalledWith(
-        '/v2/services-civique?page=3&limit=10&distance=43',
+        '/offres-engagement?typeMission=service_civique&page=3&limit=10&distance=43',
         'accessToken'
       )
     })
