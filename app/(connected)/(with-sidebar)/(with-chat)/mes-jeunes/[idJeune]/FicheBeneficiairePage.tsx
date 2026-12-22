@@ -26,11 +26,8 @@ import useMatomo from 'utils/analytics/useMatomo'
 import { useChats } from 'utils/chat/chatsContext'
 import { useCurrentConversation } from 'utils/chat/currentConversationContext'
 import { useConseiller } from 'utils/conseiller/conseillerContext'
+import useRenvoiEmailActivation from 'utils/hooks/useRenvoiEmailActivation'
 import { usePortefeuille } from 'utils/portefeuilleContext'
-import {
-  peutRenvoyerEmailActivation,
-  stockeRenvoiEmail,
-} from 'utils/renvoiEmailActivation'
 
 const OngletsBeneficiaireMilo = dynamic(
   () => import('components/jeune/OngletsBeneficiaireMilo')
@@ -157,6 +154,11 @@ function FicheBeneficiairePage(props: FicheBeneficiaireProps) {
         }
         indicateursSemaine={indicateursSemaine}
         withCreations={!lectureSeule && estBeneficiaireMilo}
+        avecRenvoiEmailActivation={
+          !lectureSeule &&
+          estBeneficiaireMilo &&
+          Boolean(beneficiaire.lastActivity)
+        }
         onSupprimerBeneficiaire={
           lectureSeule ? undefined : () => setShowModaleDeleteBeneficiaire(true)
         }
@@ -206,39 +208,18 @@ function Messages(props: FicheBeneficiaireProps): ReactElement {
 
   const alerteRenvoiEmailActivationRef = React.useRef<HTMLUListElement>(null)
 
-  const [isRenvoiEmailActivationDisabled, setIsRenvoiEmailActivationDisabled] =
-    useState<boolean>(false)
-  const [isRenvoiEmailActivationLoading, setIsRenvoiEmailActivationLoading] =
-    useState<boolean>(false)
-  const [erreurRenvoiEmailActivation, setErreurRenvoiEmailActivation] =
-    useState<boolean>(false)
+  const {
+    renvoyer: renvoyerEmailActivation,
+    isLoading: isRenvoiEmailActivationLoading,
+    isDisabled: isRenvoiEmailActivationDisabled,
+    erreur: erreurRenvoiEmailActivation,
+  } = useRenvoiEmailActivation(conseiller.id, beneficiaire.id)
   const [succesRenvoiEmailActivation, setSuccesRenvoiEmailActivation] =
     useState<boolean | undefined>()
 
   async function handleRenvoyerEmailActivation() {
-    try {
-      setIsRenvoiEmailActivationLoading(true)
-      const { renvoyerEmailActivation: _renvoyerEmailActivation } =
-        await import('services/beneficiaires.service')
-      await _renvoyerEmailActivation(conseiller.id, beneficiaire.id)
-
-      setSuccesRenvoiEmailActivation(true)
-      stockeRenvoiEmail(beneficiaire.id)
-      setIsRenvoiEmailActivationDisabled(true)
-    } catch (e) {
-      console.error(e)
-      setErreurRenvoiEmailActivation(true)
-    } finally {
-      setIsRenvoiEmailActivationLoading(false)
-    }
+    if (await renvoyerEmailActivation()) setSuccesRenvoiEmailActivation(true)
   }
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- lit le localStorage, absent au rendu serveur : le lire au rendu casserait l'hydratation
-    setIsRenvoiEmailActivationDisabled(
-      !peutRenvoyerEmailActivation(beneficiaire.id)
-    )
-  }, [])
 
   return (
     <>
@@ -314,8 +295,7 @@ function Messages(props: FicheBeneficiaireProps): ReactElement {
 
                 {erreurRenvoiEmailActivation && (
                   <p className='text-warning mt-2 text-s-regular'>
-                    Une erreur est survenue lors du renvoi d’email d’activation.
-                    Veuillez réessayer ultérieurement.
+                    {erreurRenvoiEmailActivation}
                   </p>
                 )}
               </FailureAlert>
